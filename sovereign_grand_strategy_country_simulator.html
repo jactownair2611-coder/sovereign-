@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOVEREIGN // Geopolitical Grand Strategy Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-panel: #0f1623;
+      --bg-elevated: #162033;
+      --border-subtle: #1e2d47;
+      --accent-primary: #3b82f6;
+      --accent-gold: #eab308;
+      --accent-crimson: #ef4444;
+      --accent-emerald: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-base);
+      color: #e2e8f0;
+      overflow: hidden;
+      user-select: none;
+    }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #263754; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b537d; }
+    .glass-panel {
+      background: rgba(15, 22, 35, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid #1e2d47;
+    }
+    .tab-active {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+    @keyframes pulseSlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-pulse-slow { animation: pulseSlow 2.4s infinite ease-in-out; }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- 1. COUNTRY SELECTION & NEW GAME LOBBY OVERLAY                         -->
+  <!-- ===================================================================== -->
+  <div id="lobbyOverlay" class="fixed inset-0 z-50 bg-[#070b12] flex flex-col">
+    <!-- Top Header -->
+    <div class="border-b border-slate-800 bg-slate-900/90 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-blue-600/20 border border-blue-500/50 flex items-center justify-center text-blue-400 font-mono font-bold text-lg">S</div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-wider text-white">SOVEREIGN <span class="text-xs font-mono text-blue-400 bg-blue-950/80 border border-blue-800 px-2 py-0.5 rounded ml-1">v1.0 // 98 NATIONS</span></h1>
+          <p class="text-xs text-slate-400">Grand Strategy, Geopolitics, Custom Arsenal & Slow-Burn Statecraft Simulator</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="loadFromLocalStorage()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-emerald-400 transition">
+          Load Browser Save
+        </button>
+        <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-sky-400 cursor-pointer transition">
+          Import JSON Save
+          <input type="file" id="importSaveInputLobby" accept=".json" class="hidden" onchange="importSaveFile(event)" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Main Lobby Body -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <!-- Left: World Preview Canvas -->
+      <div class="lg:w-7/12 h-64 lg:h-full relative bg-[#060a11] border-b lg:border-b-0 lg:border-r border-slate-800">
+        <canvas id="lobbyMapCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+        <div class="absolute top-3 left-3 glass-panel px-3 py-2 rounded-lg text-xs">
+          <div class="font-semibold text-slate-200">Click any nation on the map or list to inspect</div>
+          <div class="text-slate-400 mt-0.5">6 Continents • 98 Sovereign States • Dynamic Resource & Alliance Web</div>
+        </div>
+        <div id="lobbyHoverTag" class="hidden absolute bottom-3 left-3 glass-panel px-3 py-1.5 rounded-lg text-xs font-mono text-blue-300 pointer-events-none"></div>
+      </div>
+
+      <!-- Right: Nation Roster & Inspector -->
+      <div class="lg:w-5/12 flex-1 flex flex-col bg-slate-950 overflow-hidden">
+        <!-- Search & Filter -->
+        <div class="p-3 border-b border-slate-800 flex flex-wrap gap-2 bg-slate-900/60">
+          <input id="lobbySearch" type="text" placeholder="Search 98 countries..." oninput="renderLobbyList()" class="flex-1 min-w-[150px] bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+          <select id="lobbyContinentFilter" onchange="renderLobbyList()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none">
+            <option value="ALL">All Continents</option>
+            <option value="Aurelia">Aurelia (West)</option>
+            <option value="Valoria">Valoria (North)</option>
+            <option value="Khemara">Khemara (Central)</option>
+            <option value="Sylvania">Sylvania (East)</option>
+            <option value="Oakhaven">Oakhaven (South)</option>
+            <option value="Pelagia">Pelagia (Archipelago)</option>
+          </select>
+          <select id="lobbyGovFilter" onchange="renderLobbyList()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none">
+            <option value="ALL">All Governments</option>
+            <option value="Democracy">Democracy</option>
+            <option value="Autocracy">Autocracy</option>
+            <option value="Monarchy">Monarchy</option>
+            <option value="Technocracy">Technocracy</option>
+            <option value="Socialist Republic">Socialist Republic</option>
+            <option value="Military Junta">Military Junta</option>
+          </select>
+        </div>
+
+        <!-- Nation List -->
+        <div id="lobbyCountryList" class="h-48 lg:h-60 overflow-y-auto border-b border-slate-800 divide-y divide-slate-800/60"></div>
+
+        <!-- Selected Nation Dossier -->
+        <div id="lobbyDossier" class="flex-1 p-4 overflow-y-auto flex flex-col justify-between bg-slate-900/30">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. TOP COMMAND BAR (ACTIVE GAME)                                      -->
+  <!-- ===================================================================== -->
+  <header class="bg-slate-950 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+    <!-- Player Flag & Identity -->
+    <div class="flex items-center gap-2.5">
+      <div id="topFlag" class="w-8 h-6 rounded border border-slate-600 flex items-center justify-center font-mono text-[10px] font-bold shadow-inner"></div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="topCountryName" class="font-bold text-sm text-white tracking-wide">---</span>
+          <span id="topGovBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">---</span>
+        </div>
+        <div class="text-[11px] text-slate-400 font-mono" id="topCapitalPop">Cap: --- • Pop: ---</div>
+      </div>
+    </div>
+
+    <!-- Core KPIs -->
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-mono">
+      <div class="bg-slate-900/90 border border-slate-800 px-2.5 py-1 rounded-lg" title="Treasury & Daily Net Balance">
+        <span class="text-slate-400">TREASURY:</span>
+        <span id="kpiTreasury" class="text-emerald-400 font-semibold">$0B</span>
+        <span id="kpiNetIncome" class="text-[10px] ml-1 text-emerald-500">(+0.0)</span>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 px-2.5 py-1 rounded-lg" title="National Stability & Unrest Risk">
+        <span class="text-slate-400">STABILITY:</span>
+        <span id="kpiStability" class="text-sky-400 font-semibold">0%</span>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 px-2.5 py-1 rounded-lg" title="Composite Military Power">
+        <span class="text-slate-400">MILITARY:</span>
+        <span id="kpiMilitary" class="text-amber-400 font-semibold">0</span>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 px-2.5 py-1 rounded-lg" title="Healthcare & Epidemic Resilience">
+        <span class="text-slate-400">HEALTH:</span>
+        <span id="kpiHealth" class="text-teal-400 font-semibold">0%</span>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 px-2.5 py-1 rounded-lg" title="Diplomatic Standing & Influence">
+        <span class="text-slate-400">DIPLO:</span>
+        <span id="kpiDiplo" class="text-indigo-400 font-semibold">0</span>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 px-2.5 py-1 rounded-lg hidden xl:block" title="Strategic Stockpiles">
+        <span class="text-amber-500">OIL:</span><span id="kpiOil" class="text-slate-200 ml-0.5">0</span>
+        <span class="text-lime-500 ml-2">FOOD:</span><span id="kpiFood" class="text-slate-200 ml-0.5">0</span>
+        <span class="text-purple-400 ml-2">RARE:</span><span id="kpiRare" class="text-slate-200 ml-0.5">0</span>
+        <span class="text-cyan-400 ml-2">IRON:</span><span id="kpiIron" class="text-slate-200 ml-0.5">0</span>
+      </div>
+    </div>
+
+    <!-- Time Controls & Persistence -->
+    <div class="flex items-center gap-1.5">
+      <div class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 flex items-center gap-2 font-mono text-xs">
+        <span id="simDateDisplay" class="text-amber-300 font-semibold">JAN 01, 2026</span>
+        <div class="flex items-center gap-1 border-l border-slate-700 pl-2">
+          <button onclick="setSimSpeed(0)" id="btnSpeed0" class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold">II</button>
+          <button onclick="setSimSpeed(1)" id="btnSpeed1" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px]">1x</button>
+          <button onclick="setSimSpeed(2)" id="btnSpeed2" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px]">2x</button>
+        </div>
+      </div>
+      <button onclick="saveToLocalStorage()" title="Save to Browser" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 text-xs font-mono">SAVE</button>
+      <button onclick="exportSaveFile()" title="Download JSON Save" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 text-xs font-mono">JSON</button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 3. MAIN WORKSPACE: INTERACTIVE MAP + COMMAND DRAWERS                  -->
+  <!-- ===================================================================== -->
+  <div class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+
+    <!-- Left Navigation Rail -->
+    <nav class="bg-slate-950 border-b md:border-b-0 md:border-r border-slate-800 flex md:flex-col justify-around md:justify-start p-1.5 gap-1 z-20 shrink-0 overflow-x-auto">
+      <button onclick="switchTab('overview')" id="nav-overview" class="nav-btn tab-active px-2.5 py-2 rounded-lg text-xs font-medium flex items-center gap-2 border border-transparent transition whitespace-nowrap">
+        <span>🏛️</span><span class="hidden sm:inline">State & Laws</span>
+      </button>
+      <button onclick="switchTab('economy')" id="nav-economy" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-900 flex items-center gap-2 border border-transparent transition whitespace-nowrap">
+        <span>🏗️</span><span class="hidden sm:inline">Infra & Trade</span>
+      </button>
+      <button onclick="switchTab('cabinet')" id="nav-cabinet" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-900 flex items-center gap-2 border border-transparent transition whitespace-nowrap">
+        <span>🎖️</span><span class="hidden sm:inline">Cabinet & Ranks</span>
+      </button>
+      <button onclick="switchTab('arsenal')" id="nav-arsenal" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-900 flex items-center gap-2 border border-transparent transition whitespace-nowrap">
+        <span>🛡️</span><span class="hidden sm:inline">Unit Designer</span>
+      </button>
+      <button onclick="switchTab('warfare')" id="nav-warfare" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-900 flex items-center gap-2 border border-transparent transition whitespace-nowrap">
+        <span>⚔️</span><span class="hidden sm:inline">War & Deploy</span>
+      </button>
+      <button onclick="switchTab('diplomacy')" id="nav-diplomacy" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-900 flex items-center gap-2 border border-transparent transition whitespace-nowrap">
+        <span>🌐</span><span class="hidden sm:inline">Diplomacy</span>
+      </button>
+      <button onclick="switchTab('research')" id="nav-research" class="nav-btn px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-900 flex items-center gap-2 border border-transparent transition whitespace-nowrap">
+        <span>🧬</span><span class="hidden sm:inline">R&D & Bio-Lab</span>
+      </button>
+    </nav>
+
+    <!-- Primary Command Drawer (Left/Center-Left Panel) -->
+    <aside id="commandDrawer" class="w-full md:w-[440px] lg:w-[490px] h-1/2 md:h-full bg-slate-950/95 border-b md:border-b-0 md:border-r border-slate-800 flex flex-col overflow-hidden z-10 shrink-0">
+      <div id="drawerContent" class="flex-1 overflow-y-auto p-3.5 space-y-4">
+        <!-- Dynamically rendered per active tab -->
+      </div>
+    </aside>
+
+    <!-- Interactive World Map Viewport -->
+    <main class="flex-1 h-1/2 md:h-full relative bg-[#050911] overflow-hidden">
+      <canvas id="worldMapCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+      <!-- Map Mode Switcher Overlay -->
+      <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 glass-panel p-1.5 rounded-xl z-10">
+        <button onclick="setMapMode('political')" id="mm-political" class="map-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-mono bg-blue-600 text-white">POLITICAL</button>
+        <button onclick="setMapMode('alliances')" id="mm-alliances" class="map-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-800/80 text-slate-300 hover:bg-slate-700">ALLIANCES</button>
+        <button onclick="setMapMode('resources')" id="mm-resources" class="map-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-800/80 text-slate-300 hover:bg-slate-700">RESOURCES</button>
+        <button onclick="setMapMode('unrest')" id="mm-unrest" class="map-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-800/80 text-slate-300 hover:bg-slate-700">UNREST</button>
+        <button onclick="setMapMode('pandemic')" id="mm-pandemic" class="map-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-800/80 text-slate-300 hover:bg-slate-700">BIO-THREAT</button>
+      </div>
+
+      <!-- Zoom Controls -->
+      <div class="absolute top-3 right-3 flex flex-col gap-1 glass-panel p-1 rounded-xl z-10">
+        <button onclick="adjustZoom(1.25)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-mono text-sm">+</button>
+        <button onclick="adjustZoom(0.8)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-mono text-sm">-</button>
+        <button onclick="resetCamera()" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px]">RST</button>
+      </div>
+
+      <!-- Selected Foreign Country Floating Inspector Card -->
+      <div id="selectedNationCard" class="hidden absolute bottom-28 right-3 w-72 sm:w-80 glass-panel rounded-xl p-3.5 z-20 shadow-2xl border border-slate-700">
+        <!-- Populated when clicking any country on the map -->
+      </div>
+
+      <!-- Live Global Intelligence Ticker / Event Log -->
+      <div class="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-[440px] h-24 glass-panel rounded-xl p-2.5 flex flex-col z-10">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-1 mb-1">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-blue-400 font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Global Intelligence Feed
+          </span>
+          <span id="activeWarsCounter" class="text-[10px] font-mono text-red-400">0 Active Wars</span>
+        </div>
+        <div id="eventLogFeed" class="flex-1 overflow-y-auto space-y-1 text-[11px] font-mono text-slate-300 pr-1"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. INTERACTIVE LEADER SUMMIT / PRE-WAR CRISIS MODAL                   -->
+  <!-- ===================================================================== -->
+  <div id="summitModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="bg-slate-950 px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-amber-400">Bilateral Head-of-State Summit</span>
+          <h2 id="summitTitle" class="text-base sm:text-lg font-bold text-white">Summit with Foreign Leader</h2>
+        </div>
+        <button onclick="closeSummitModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">End Summit</button>
+      </div>
+      <div id="summitBody" class="p-4 overflow-y-auto space-y-3 flex-1 text-sm">
+        <!-- Dynamic dialogue history & questions -->
+      </div>
+      <div id="summitChoices" class="p-3.5 bg-slate-950 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <!-- Dialogue choices -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. CUSTOM TOAST NOTIFICATION BANNER                                   -->
+  <!-- ===================================================================== -->
+  <div id="toastContainer" class="fixed top-14 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT SIMULATION ENGINE                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    /*************************************************************************
+     * SECTION 1: WORLD GENERATION & 98 FICTIONAL NATIONS DATA
+     *************************************************************************/
+    const CONTINENTS = [
+      { name: "Aurelia", cx: 260, cy: 260, rx: 175, ry: 130, color: "#1e3a5f", count: 18 },
+      { name: "Valoria", cx: 640, cy: 190, rx: 195, ry: 110, color: "#263849", count: 17 },
+      { name: "Khemara", cx: 660, cy: 430, rx: 165, ry: 135, color: "#3d3222", count: 17 },
+      { name: "Sylvania", cx: 1050, cy: 260, rx: 205, ry: 135, color: "#1e3b34", count: 18 },
+      { name: "Oakhaven", cx: 330, cy: 560, rx: 145, ry: 115, color: "#2d2a4a", count: 14 },
+      { name: "Pelagia", cx: 1060, cy: 555, rx: 165, ry: 105, color: "#1b3644", count: 14 }
+    ]; // Total = 98 distinct countries!
+
+    const GOV_TYPES = [
+      "Democracy", "Autocracy", "Monarchy", "Technocracy", "Socialist Republic", "Military Junta"
+    ];
+
+    const JUSTICE_POLICIES = [
+      { id: "rehab", name: "Rehabilitation & Civic Reintegration", crimeMod: -2, stabilityMod: 2, diploMod: 2, cost: 1.4, desc: "Lowers long-term recidivism and boosts international standing." },
+      { id: "fines", name: "Restitution & State Fines", crimeMod: 0, stabilityMod: 0, diploMod: 0, cost: 0.5, desc: "Generates minor state revenue from misdemeanors; moderate deterrence." },
+      { id: "labor", name: "Penal Labor & Infrastructure Corps", crimeMod: -3, stabilityMod: -1, diploMod: -2, cost: 0.3, desc: "Accelerates infrastructure construction at the expense of human rights standing." },
+      { id: "exile", name: "Territorial Exile & Stripped Citizenship", crimeMod: -2, stabilityMod: 1, diploMod: -1, cost: 0.6, desc: "Removes dissidents and felons from urban centers." },
+      { id: "capital", name: "Martial Tribunals & Capital Punishment", crimeMod: -5, stabilityMod: -3, diploMod: -4, cost: 0.8, desc: "Maximizes immediate deterrence through fear, risking severe unrest if stability drops." }
+    ];
+
+    const INFRA_TYPES = [
+      { id: "city", name: "Urban Metropolis Expansion", icon: "🏙️", cost: 18, days: 45, upkeep: 0.4, effect: "+2.5M Pop Cap, +$1.8B GDP/mo" },
+      { id: "road", name: "National Highway & Rail Grid", icon: "🛣️", cost: 10, days: 25, upkeep: 0.2, effect: "+12% Trade & Supply Logistics" },
+      { id: "school", name: "Public Academies & Universities", icon: "🎓", cost: 9, days: 20, upkeep: 0.25, effect: "+3 Social Welfare, +2 Tech Rate" },
+      { id: "library", name: "National Archives & Digital Libraries", icon: "📚", cost: 5, days: 14, upkeep: 0.1, effect: "+2 Stability, +1.5 Research" },
+      { id: "hospital", name: "Regional Medical & Trauma Centers", icon: "🏥", cost: 12, days: 28, upkeep: 0.35, effect: "+5 Healthcare, +4% Pandemic Cure" },
+      { id: "airport", name: "International Air Hub & Airfield", icon: "✈️", cost: 14, days: 30, upkeep: 0.3, effect: "+Air Squadron Cap, +Tourism/Trade" },
+      { id: "port", name: "Deep-Water Naval & Cargo Port", icon: "⚓", cost: 15, days: 35, upkeep: 0.35, effect: "+Naval Fleet Cap, +Sea Trade" },
+      { id: "police", name: "Internal Security & Police Precincts", icon: "🚓", cost: 7, days: 15, upkeep: 0.2, effect: "-4 Crime/Unrest, +3 Stability" },
+      { id: "lab", name: "Advanced R&D Science Complex", icon: "🔬", cost: 20, days: 40, upkeep: 0.5, effect: "+6 Scientific Output" }
+    ];
+
+    const SYLLABLES_A = ["Ald", "Bel", "Cor", "Dra", "Eld", "Fal", "Gor", "Hel", "Ign", "Jor", "Kal", "Lor", "Mor", "Nor", "Ost", "Pel", "Qua", "Rav", "Sol", "Tor", "Ulm", "Val", "Wes", "Xan", "Yor", "Zeph", "Ar", "Bran", "Cael", "Dorn", "Ery", "Fen", "Gald", "Havn", "Istr", "Kael", "Lyr", "Myr", "Nyx", "Orin", "Pyre", "Rhen", "Sarn", "Thal", "Vesper", "Wyr", "Zor", "Aethel", "Bram"];
+    const SYLLABLES_B = ["ia", "land", "ovia", "gard", "heim", "stan", "aria", "oria", "esh", "on", "is", "mark", "burg", "reich", "dor", "thas", "mir", "grad", "ven", "tia", "os", "ea", "ara", "une", "crest", "ford", "haven", "vale", "spire", "reach"];
+    const LEADER_FIRST = ["Victor", "Elena", "Marcus", "Sora", "Damon", "Nadia", "Tariq", "Kaelen", "Astrid", "Henrik", "Mei", "Rafael", "Zara", "Lucian", "Freya", "Gideon", "Amina", "Cyrus", "Vespera", "Darius", "Hana", "Orlov", "Isolde", "Cassian"];
+    const LEADER_LAST = ["Vance", "Kovacs", "Sterling", "Mercer", "Al-Mansoor", "Lindqvist", "Takahashi", "Volkov", "Castillo", "Thorne", "Rostova", "Okafor", "Sinclair", "Mendoza", "Bauer", "Vane", "Kessler", "Dragan", "Solis", "Frost"];
+
+    // Deterministic seeded PRNG for reproducible geography
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+    }
+
+    // Global Game State
+    let gameState = {
+      started: false,
+      playerCountryId: null,
+      date: { year: 2026, month: 1, day: 1 },
+      speed: 0, // 0 = paused, 1 = 1x (1 day per 1.6s), 2 = 2x (1 day per 0.75s)
+      countries: [],
+      alliances: [],
+      wars: [],
+      pandemics: [],
+      globalLog: [],
+      tradeDeals: []
+    };
+
+    let selectedLobbyId = 0;
+    let inspectedCountryId = null;
+    let activeTab = "overview";
+    let mapMode = "political";
+    let camera = { x: 0, y: 0, zoom: 1 };
+    let isDraggingMap = false;
+    let dragStart = { x: 0, y: 0 };
+    let activeSummit = null;
+
+    // Generate the 98 Countries & Procedural Voronoi-style Polygon Map
+    function generateWorld() {
+      const rng = mulberry32(202609);
+      const countries = [];
+      const usedNames = new Set();
+      let idCounter = 0;
+
+      CONTINENTS.forEach((cont, cIdx) => {
+        for (let i = 0; i < cont.count; i++) {
+          let name = "";
+          while (!name || usedNames.has(name)) {
+            const a = SYLLABLES_A[Math.floor(rng() * SYLLABLES_A.length)];
+            const b = SYLLABLES_B[Math.floor(rng() * SYLLABLES_B.length)];
+            name = a + b;
+          }
+          usedNames.add(name);
+
+          // Position distributed inside continent ellipse
+          const angle = (i / cont.count) * Math.PI * 2 + (rng() * 0.45);
+          const distFactor = 0.22 + 0.72 * Math.sqrt(rng());
+          const x = cont.cx + Math.cos(angle) * cont.rx * distFactor;
+          const y = cont.cy + Math.sin(angle) * cont.ry * distFactor;
+
+          const gov = GOV_TYPES[Math.floor(rng() * GOV_TYPES.length)];
+          const pop = +(4 + rng() * 145).toFixed(1); // Millions
+          const gdp = +(pop * (1.2 + rng() * 6.5)).toFixed(1); // Billions
+          const treasury = +(gdp * (0.25 + rng() * 0.55)).toFixed(1);
+          const hue = Math.floor((cIdx * 55 + i * 19 + rng() * 20) % 360);
+          const color = `hsl(${hue}, 52%, ${34 + Math.floor(rng() * 14)}%)`;
+
+          const leaderName = `${LEADER_FIRST[Math.floor(rng() * LEADER_FIRST.length)]} ${LEADER_LAST[Math.floor(rng() * LEADER_LAST.length)]}`;
+
+          const country = {
+            id: idCounter++,
+            name,
+            code: name.slice(0, 3).toUpperCase(),
+            continent: cont.name,
+            capital: `${name} City`,
+            leader: leaderName,
+            x, y,
+            color,
+            polygon: [],
+            neighbors: [],
+            gov,
+            justicePolicy: JUSTICE_POLICIES[Math.floor(rng() * 3)].id,
+            taxRate: Math.floor(18 + rng() * 22), // %
+            priceSubsidy: Math.floor(10 + rng() * 30), // %
+            pop,
+            gdp,
+            treasury,
+            stability: Math.floor(48 + rng() * 44),
+            diplomacy: Math.floor(35 + rng() * 55),
+            healthcare: Math.floor(35 + rng() * 55),
+            social: Math.floor(35 + rng() * 55),
+            techLevel: +(1.0 + rng() * 3.5).toFixed(2),
+            researchPoints: 0,
+            activeResearch: "Next-Gen Composite Armor",
+            researchProgress: Math.floor(rng() * 40),
+            spaceTier: Math.floor(rng() * 2),
+            nukes: rng() > 0.84 ? Math.floor(2 + rng() * 18) : 0,
+            nuclearPosture: "Deterrence",
+            resources: {
+              oil: Math.floor(20 + rng() * 180),
+              food: Math.floor(40 + rng() * 200),
+              rare: Math.floor(10 + rng() * 120),
+              iron: Math.floor(30 + rng() * 160),
+              uranium: rng() > 0.65 ? Math.floor(5 + rng() * 60) : 0
+            },
+            resProd: {
+              oil: +(0.5 + rng() * 4.5).toFixed(1),
+              food: +(1.0 + rng() * 5.5).toFixed(1),
+              rare: +(0.2 + rng() * 2.8).toFixed(1),
+              iron: +(0.8 + rng() * 4.0).toFixed(1)
+            },
+            infra: {
+              city: Math.floor(2 + rng() * 6),
+              road: Math.floor(2 + rng() * 6),
+              school: Math.floor(2 + rng() * 5),
+              library: Math.floor(1 + rng() * 4),
+              hospital: Math.floor(2 + rng() * 5),
+              airport: Math.floor(1 + rng() * 4),
+              port: Math.floor(1 + rng() * 3),
+              police: Math.floor(2 + rng() * 5),
+              lab: Math.floor(1 + rng() * 4)
+            },
+            constructionQueue: [],
+            officials: [],
+            customDesigns: [],
+            forces: {
+              infantry: Math.floor(15 + rng() * 65), // Divisions
+              armor: Math.floor(5 + rng() * 30),     // Battalions
+              aircraft: Math.floor(10 + rng() * 50), // Squadrons
+              frigates: Math.floor(2 + rng() * 12),
+              destroyers: Math.floor(1 + rng() * 8),
+              cruisers: Math.floor(0 + rng() * 4),
+              carriers: rng() > 0.78 ? Math.floor(1 + rng() * 2) : 0,
+              missiles: Math.floor(5 + rng() * 35),
+              supplies: Math.floor(60 + rng() * 90)
+            },
+            deployedFronts: [], // { targetId, infantry, armor, aircraft, naval, supplies }
+            stationedIn: [],    // { hostId, troops, aircraft, ships }
+            basingRights: [],   // array of country IDs granting basing rights
+            relations: {},      // countryId -> -100..100
+            allianceId: null,
+            unrestState: "Calm", // Calm, Protests, Riots, Civil War
+            rebelStrength: 0,
+            infectedPct: 0,
+            vaccineProgress: 0,
+            hasCure: false
+          };
+
+          // Generate initial custom vehicle/aircraft/ship for every country (so AI names its own gear too!)
+          country.customDesigns.push(createStarterDesign(country, "Ground", rng));
+          country.customDesigns.push(createStarterDesign(country, "Aircraft", rng));
+          country.customDesigns.push(createStarterDesign(country, "Naval", rng));
+
+          // Starter Cabinet Officials
+          country.officials.push(generateCandidate("Prime Minister / Chancellor", rng));
+          country.officials.push(generateCandidate("Minister of Defense", rng));
+          country.officials.push(generateCandidate("Chief Science Director", rng));
+
+          countries.push(country);
+        }
+      });
+
+      // Compute organic Voronoi-like territory polygons & neighbors per continent
+      countries.forEach(c => {
+        const sameCont = countries.filter(o => o.id !== c.id && o.continent === c.continent);
+        // Find nearest neighbors
+        sameCont.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
+        c.neighbors = sameCont.slice(0, 4).map(n => n.id);
+
+        // Build 12-vertex organic polygon clipped halfway to nearby countries
+        const verts = [];
+        const numVerts = 12;
+        for (let v = 0; v < numVerts; v++) {
+          const ang = (v / numVerts) * Math.PI * 2;
+          let r = 34 + (rng() * 10);
+          sameCont.slice(0, 8).forEach(other => {
+            const dx = other.x - c.x;
+            const dy = other.y - c.y;
+            const dist = Math.hypot(dx, dy);
+            const dirAng = Math.atan2(dy, dx);
+            const diff = Math.abs(Math.atan2(Math.sin(ang - dirAng), Math.cos(ang - dirAng)));
+            if (diff < 0.85) {
+              const limit = (dist * 0.54) / Math.max(0.45, Math.cos(diff));
+              if (limit < r) r = Math.max(14, limit);
+            }
+          });
+          verts.push({
+            x: c.x + Math.cos(ang) * r,
+            y: c.y + Math.sin(ang) * r
+          });
+        }
+        c.polygon = verts;
+
+        // Initialize bilateral relations
+        countries.forEach(other => {
+          if (other.id === c.id) return;
+          let rel = Math.floor(-25 + rng() * 65);
+          if (other.gov === c.gov) rel += 15;
+          if (other.continent === c.continent) rel += 5;
+          c.relations[other.id] = Math.max(-100, Math.min(100, rel));
+        });
+      });
+
+      // Seed 6 Major Geopolitical Alliances
+      const allianceNames = [
+        "Aurelian Defense Pact", "Northern Accord", "Khemaran Economic & Security Union",
+        "Eastern Sovereign Coalition", "Southern Maritime Entente", "Pelagic Rim Treaty"
+      ];
+      const alliances = [];
+      CONTINENTS.forEach((cont, idx) => {
+        const members = countries.filter(c => c.continent === cont.name).slice(0, 4);
+        const aObj = {
+          id: idx + 1,
+          name: allianceNames[idx],
+          leaderId: members[0].id,
+          members: members.map(m => m.id),
+          jointCureProgress: 0
+        };
+        members.forEach(m => {
+          m.allianceId = aObj.id;
+          members.forEach(m2 => {
+            if (m.id !== m2.id) m.relations[m2.id] = 75;
+          });
+        });
+        alliances.push(aObj);
+      });
+
+      gameState.countries = countries;
+      gameState.alliances = alliances;
+      gameState.wars = [];
+      gameState.pandemics = [];
+      gameState.globalLog = [
+        { date: "JAN 01, 2026", text: "Global geopolitical simulation initialized with 98 sovereign nations across 6 continents.", type: "info" }
+      ];
+    }
+
+    function createStarterDesign(country, category, rng) {
+      const prefixes = ["Mark-IV", "Vanguard", "Sovereign", "Apex", "Ironclad", "Specter", "Titan", "Falcon", "Leviathan", "Aegis"];
+      const p = prefixes[Math.floor(rng() * prefixes.length)];
+      if (category === "Ground") {
+        return {
+          id: "des_" + Math.floor(rng() * 1e7),
+          name: `${country.code}-${p} MBT`,
+          category: "Ground",
+          subType: "Main Battle Tank",
+          firepower: Math.floor(55 + rng() * 30),
+          armor: Math.floor(60 + rng() * 30),
+          speed: Math.floor(45 + rng() * 30),
+          stealth: Math.floor(15 + rng() * 25),
+          cost: 2.4,
+          color: country.color
+        };
+      } else if (category === "Aircraft") {
+        return {
+          id: "des_" + Math.floor(rng() * 1e7),
+          name: `${country.code}-${p} Interceptor`,
+          category: "Aircraft",
+          subType: "Multirole Fighter",
+          firepower: Math.floor(60 + rng() * 30),
+          armor: Math.floor(35 + rng() * 25),
+          speed: Math.floor(75 + rng() * 25),
+          stealth: Math.floor(40 + rng() * 45),
+          cost: 3.8,
+          color: country.color
+        };
+      } else {
+        return {
+          id: "des_" + Math.floor(rng() * 1e7),
+          name: `${country.code}-${p} Frigate`,
+          category: "Naval",
+          subType: "Guided Missile Frigate",
+          firepower: Math.floor(65 + rng() * 25),
+          armor: Math.floor(65 + rng() * 25),
+          speed: Math.floor(50 + rng() * 25),
+          stealth: Math.floor(30 + rng() * 35),
+          cost: 5.5,
+          color: country.color
+        };
+      }
+    }
+
+    function generateCandidate(role, rng = Math.random) {
+      const traits = [
+        { name: "Logistics Savant", bonus: "+15% Supply & Infra Speed" },
+        { name: "Iron Fist", bonus: "-20% Unrest Growth, -5 Diplo" },
+        { name: "Silver-Tongued", bonus: "+18% Trade & Summit Success" },
+        { name: "Technocrat", bonus: "+22% Research Output" },
+        { name: "Fiscal Hawk", bonus: "+12% Tax Efficiency" },
+        { name: "Decorated Strategist", bonus: "+15% Combat Effectiveness" }
+      ];
+      const trait = traits[Math.floor(rng() * traits.length)];
+      return {
+        id: "off_" + Math.floor(rng() * 1e8),
+        name: `${LEADER_FIRST[Math.floor(rng() * LEADER_FIRST.length)]} ${LEADER_LAST[Math.floor(rng() * LEADER_LAST.length)]}`,
+        role,
+        rank: role.includes("General") || role.includes("Defense") ? "General (★★★★)" : "Senior Minister",
+        competence: Math.floor(55 + rng() * 42),
+        loyalty: Math.floor(50 + rng() * 45),
+        salary: +(0.3 + rng() * 0.9).toFixed(2),
+        trait
+      };
+    }
+
+    function computeMilitaryPower(c) {
+      const f = c.forces;
+      const techMult = 0.8 + (c.techLevel * 0.15);
+      const raw = (f.infantry * 2) + (f.armor * 5) + (f.aircraft * 6) +
+                  (f.frigates * 8) + (f.destroyers * 14) + (f.cruisers * 22) +
+                  (f.carriers * 45) + (f.missiles * 4) + (c.nukes * 35);
+      return Math.round(raw * techMult);
+    }
+
+    function getPlayerCountry() {
+      return gameState.countries.find(c => c.id === gameState.playerCountryId);
+    }
+
+    /*************************************************************************
+     * SECTION 2: LOBBY & COUNTRY SELECTION UI
+     *************************************************************************/
+    function renderLobbyList() {
+      const search = document.getElementById("lobbySearch").value.toLowerCase();
+      const contFilter = document.getElementById("lobbyContinentFilter").value;
+      const govFilter = document.getElementById("lobbyGovFilter").value;
+      const listEl = document.getElementById("lobbyCountryList");
+
+      const filtered = gameState.countries.filter(c => {
+        if (search && !c.name.toLowerCase().includes(search) && !c.continent.toLowerCase().includes(search)) return false;
+        if (contFilter !== "ALL" && c.continent !== contFilter) return false;
+        if (govFilter !== "ALL" && c.gov !== govFilter) return false;
+        return true;
+      });
+
+      listEl.innerHTML = filtered.map(c => {
+        const isSel = c.id === selectedLobbyId;
+        return `
+          <div onclick="selectLobbyCountry(${c.id})" class="px-3.5 py-2 flex items-center justify-between cursor-pointer transition ${isSel ? 'bg-blue-900/40 border-l-4 border-blue-500' : 'hover:bg-slate-900'}">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3.5 h-3.5 rounded-sm inline-block border border-white/20" style="background:${c.color}"></span>
+              <div>
+                <div class="text-xs font-semibold text-white">${c.name} <span class="text-[10px] font-mono text-slate-400">(${c.continent})</span></div>
+                <div class="text-[10px] text-slate-400">${c.gov} • Pop: ${c.pop}M</div>
+              </div>
+            </div>
+            <div class="text-right font-mono text-[11px]">
+              <div class="text-emerald-400">$${c.gdp}B GDP</div>
+              <div class="text-amber-400">MIL: ${computeMilitaryPower(c)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      renderLobbyDossier();
+    }
+
+    function selectLobbyCountry(id) {
+      selectedLobbyId = id;
+      renderLobbyList();
+      drawMapCanvas("lobbyMapCanvas", true);
+    }
+
+    function renderLobbyDossier() {
+      const c = gameState.countries[selectedLobbyId] || gameState.countries[0];
+      const dossier = document.getElementById("lobbyDossier");
+      const alliance = gameState.alliances.find(a => a.id === c.allianceId);
+
+      dossier.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-start justify-between border-b border-slate-800 pb-2.5">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-xs font-mono font-bold text-white" style="background:${c.color}">${c.code}</span>
+                <h2 class="text-lg font-bold text-white">${c.name}</h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">Head of State: <span class="text-slate-200">${c.leader}</span> • Capital: ${c.capital}</p>
+            </div>
+            <span class="text-xs font-mono px-2 py-1 rounded bg-slate-800 border border-slate-700 text-blue-300">${c.gov}</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 font-mono text-xs">
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+              <div class="text-[10px] text-slate-400">TREASURY</div>
+              <div class="text-emerald-400 font-bold">$${c.treasury}B</div>
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+              <div class="text-[10px] text-slate-400">ANNUAL GDP</div>
+              <div class="text-white font-bold">$${c.gdp}B</div>
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+              <div class="text-[10px] text-slate-400">POPULATION</div>
+              <div class="text-white font-bold">${c.pop}M</div>
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+              <div class="text-[10px] text-slate-400">STABILITY</div>
+              <div class="text-sky-400 font-bold">${c.stability}%</div>
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+              <div class="text-[10px] text-slate-400">HEALTHCARE</div>
+              <div class="text-teal-400 font-bold">${c.healthcare}%</div>
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+              <div class="text-[10px] text-slate-400">MILITARY PWR</div>
+              <div class="text-amber-400 font-bold">${computeMilitaryPower(c)}</div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg p-2.5 text-xs space-y-1.5">
+            <div class="font-semibold text-slate-300">Strategic Resources & Arsenal</div>
+            <div class="flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/50">Oil: ${c.resources.oil} (+${c.resProd.oil}/d)</span>
+              <span class="px-2 py-0.5 rounded bg-lime-950/60 text-lime-300 border border-lime-800/50">Food: ${c.resources.food} (+${c.resProd.food}/d)</span>
+              <span class="px-2 py-0.5 rounded bg-purple-950/60 text-purple-300 border border-purple-800/50">Rare Earths: ${c.resources.rare}</span>
+              <span class="px-2 py-0.5 rounded bg-cyan-950/60 text-cyan-300 border border-cyan-800/50">Iron: ${c.resources.iron}</span>
+              ${c.nukes > 0 ? `<span class="px-2 py-0.5 rounded bg-red-950/80 text-red-300 border border-red-700">☢️ Nuclear Warheads: ${c.nukes}</span>` : ''}
+            </div>
+            <div class="text-[11px] text-slate-400 pt-1">
+              Alliance: <span class="text-indigo-300 font-medium">${alliance ? alliance.name : "Non-Aligned / Independent"}</span>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="startCampaign(${c.id})" class="mt-4 w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-sm tracking-wide shadow-lg shadow-blue-950 transition">
+          ASSUME COMMAND OF ${c.name.toUpperCase()} →
+        </button>
+      `;
+    }
+
+    function startCampaign(countryId) {
+      gameState.playerCountryId = countryId;
+      gameState.started = true;
+      document.getElementById("lobbyOverlay").classList.add("hidden");
+      const p = getPlayerCountry();
+      addLog(`You have assumed supreme leadership of ${p.name} (${p.gov}).`, "highlight");
+      updateTopBar();
+      renderActiveTab();
+      resizeAllCanvases();
+      setSimSpeed(1);
+    }
+
+    /*************************************************************************
+     * SECTION 3: INTERACTIVE CANVAS WORLD MAP RENDERER
+     *************************************************************************/
+    function resizeAllCanvases() {
+      ["lobbyMapCanvas", "worldMapCanvas"].forEach(id => {
+        const canvas = document.getElementById(id);
+        if (!canvas || !canvas.parentElement) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(300, rect.width);
+        canvas.height = Math.max(200, rect.height);
+      });
+      if (!gameState.started) drawMapCanvas("lobbyMapCanvas", true);
+      else drawMapCanvas("worldMapCanvas", false);
+    }
+
+    function drawMapCanvas(canvasId, isLobby) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // Deep ocean gradient background
+      const oceanGrad = ctx.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+      oceanGrad.addColorStop(0, "#0b1628");
+      oceanGrad.addColorStop(1, "#050912");
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      // Base world coordinate space is 1350 x 760
+      const baseScale = Math.min(W / 1350, H / 760);
+      const offsetX = (W - 1350 * baseScale) / 2;
+      const offsetY = (H - 760 * baseScale) / 2;
+
+      if (isLobby) {
+        ctx.translate(offsetX, offsetY);
+        ctx.scale(baseScale, baseScale);
+      } else {
+        ctx.translate(W / 2 + camera.x, H / 2 + camera.y);
+        ctx.scale(baseScale * camera.zoom, baseScale * camera.zoom);
+        ctx.translate(-675, -380);
+      }
+
+      // Subtle latitude/longitude grid lines
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= 1350; gx += 90) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 760); ctx.stroke();
+      }
+      for (let gy = 0; gy <= 760; gy += 90) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(1350, gy); ctx.stroke();
+      }
+
+      // Draw Continent Continental Shelves (Bathymetry glow)
+      CONTINENTS.forEach(cont => {
+        ctx.beginPath();
+        ctx.ellipse(cont.cx, cont.cy, cont.rx + 36, cont.ry + 32, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(30, 58, 95, 0.18)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      // Draw Active War Front Lines & Trade/Alliance Vectors
+      if (!isLobby) {
+        gameState.wars.forEach(w => {
+          const a = gameState.countries[w.attackerId];
+          const d = gameState.countries[w.defenderId];
+          if (!a || !d) return;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(d.x, d.y);
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      }
+
+      // Draw All 98 Country Territories
+      const highlightId = isLobby ? selectedLobbyId : inspectedCountryId;
+      const playerId = gameState.playerCountryId;
+
+      gameState.countries.forEach(c => {
+        if (!c.polygon || c.polygon.length === 0) return;
+
+        ctx.beginPath();
+        c.polygon.forEach((pt, idx) => {
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+
+        // Fill color based on map mode
+        let fill = c.color;
+        if (!isLobby) {
+          if (mapMode === "alliances") {
+            const alColors = ["#334155", "#2563eb", "#059669", "#d97706", "#7c3aed", "#db2777", "#0891b2"];
+            fill = c.allianceId ? alColors[c.allianceId % alColors.length] : "#1e293b";
+          } else if (mapMode === "resources") {
+            const totalRes = c.resources.oil + c.resources.rare * 1.5 + c.resources.iron;
+            fill = totalRes > 320 ? "#eab308" : totalRes > 210 ? "#10b981" : "#334155";
+          } else if (mapMode === "unrest") {
+            fill = c.unrestState === "Civil War" ? "#dc2626" :
+                   c.stability < 40 ? "#ea580c" :
+                   c.stability < 65 ? "#ca8a04" : "#0d9488";
+          } else if (mapMode === "pandemic") {
+            fill = c.infectedPct > 25 ? "#be123c" :
+                   c.infectedPct > 5 ? "#e11d48" :
+                   c.hasCure ? "#0284c7" : "#1e293b";
+          }
+        }
+
+        ctx.fillStyle = fill;
+        ctx.fill();
+
+        // Borders
+        if (c.id === playerId && !isLobby) {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2.6;
+        } else if (c.id === highlightId) {
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 2.5;
+        } else {
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+          ctx.lineWidth = 1.1;
+        }
+        ctx.stroke();
+
+        // Capital marker & Country Code Label
+        ctx.fillStyle = c.id === playerId ? "#ffffff" : "rgba(241, 245, 249, 0.85)";
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.id === playerId ? 3.2 : 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isLobby || camera.zoom >= 0.95 || c.id === playerId || c.id === highlightId) {
+          ctx.font = `600 ${c.id === playerId ? 10 : 8.5}px JetBrains Mono, monospace`;
+          ctx.textAlign = "center";
+          ctx.fillStyle = c.id === playerId ? "#7dd3fc" : "#e2e8f0";
+          ctx.fillText(c.code, c.x, c.y - 5);
+        }
+
+        // Civil War / Outbreak Badge on Map
+        if (!isLobby && c.unrestState === "Civil War") {
+          ctx.fillStyle = "#ef4444";
+          ctx.font = "bold 9px sans-serif";
+          ctx.fillText("🔥", c.x + 8, c.y + 4);
+        }
+        if (!isLobby && c.infectedPct > 8) {
+          ctx.fillStyle = "#f43f5e";
+          ctx.font = "bold 9px sans-serif";
+          ctx.fillText("☣️", c.x - 9, c.y + 4);
+        }
+      });
+
+      // Continent Labels
+      ctx.font = "700 13px Inter, sans-serif";
+      ctx.fillStyle = "rgba(148, 163, 184, 0.25)";
+      ctx.textAlign = "center";
+      CONTINENTS.forEach(cont => {
+        ctx.fillText(cont.name.toUpperCase(), cont.cx, cont.cy - cont.ry - 10);
+      });
+
+      ctx.restore();
+    }
+
+    // Convert screen click/move coordinates to world coordinates
+    function screenToWorld(canvas, clientX, clientY, isLobby) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      const W = canvas.width;
+      const H = canvas.height;
+      const baseScale = Math.min(W / 1350, H / 760);
+
+      if (isLobby) {
+        const offsetX = (W - 1350 * baseScale) / 2;
+        const offsetY = (H - 760 * baseScale) / 2;
+        return { x: (sx - offsetX) / baseScale, y: (sy - offsetY) / baseScale };
+      } else {
+        const wx = ((sx - (W / 2 + camera.x)) / (baseScale * camera.zoom)) + 675;
+        const wy = ((sy - (H / 2 + camera.y)) / (baseScale * camera.zoom)) + 380;
+        return { x: wx, y: wy };
+      }
+    }
+
+    function findCountryAtWorldPos(wx, wy) {
+      let closest = null;
+      let bestDist = 34;
+      gameState.countries.forEach(c => {
+        const d = Math.hypot(c.x - wx, c.y - wy);
+        if (d < bestDist) {
+          bestDist = d;
+          closest = c;
+        }
+      });
+      return closest;
+    }
+
+    // Map Mouse & Touch Interaction Setup
+    function setupMapInteractions() {
+      const lobbyCanvas = document.getElementById("lobbyMapCanvas");
+      lobbyCanvas.addEventListener("mousemove", e => {
+        const wp = screenToWorld(lobbyCanvas, e.clientX, e.clientY, true);
+        const hit = findCountryAtWorldPos(wp.x, wp.y);
+        const tag = document.getElementById("lobbyHoverTag");
+        if (hit) {
+          tag.classList.remove("hidden");
+          tag.textContent = `${hit.name} (${hit.continent}) • ${hit.gov} • GDP $${hit.gdp}B`;
+        } else {
+          tag.classList.add("hidden");
+        }
+      });
+      lobbyCanvas.addEventListener("click", e => {
+        const wp = screenToWorld(lobbyCanvas, e.clientX, e.clientY, true);
+        const hit = findCountryAtWorldPos(wp.x, wp.y);
+        if (hit) selectLobbyCountry(hit.id);
+      });
+
+      const worldCanvas = document.getElementById("worldMapCanvas");
+      worldCanvas.addEventListener("mousedown", e => {
+        isDraggingMap = true;
+        dragStart = { x: e.clientX - camera.x, y: e.clientY - camera.y };
+      });
+      window.addEventListener("mousemove", e => {
+        if (!isDraggingMap) return;
+        camera.x = e.clientX - dragStart.x;
+        camera.y = e.clientY - dragStart.y;
+        drawMapCanvas("worldMapCanvas", false);
+      });
+      window.addEventListener("mouseup", () => { isDraggingMap = false; });
+
+      worldCanvas.addEventListener("wheel", e => {
+        e.preventDefault();
+        adjustZoom(e.deltaY < 0 ? 1.15 : 0.87);
+      }, { passive: false });
+
+      worldCanvas.addEventListener("click", e => {
+        const wp = screenToWorld(worldCanvas, e.clientX, e.clientY, false);
+        const hit = findCountryAtWorldPos(wp.x, wp.y);
+        if (hit) {
+          inspectedCountryId = hit.id;
+          renderInspectedCountryCard();
+          drawMapCanvas("worldMapCanvas", false);
+        }
+      });
+    }
+
+    function adjustZoom(factor) {
+      camera.zoom = Math.max(0.65, Math.min(3.8, camera.zoom * factor));
+      drawMapCanvas("worldMapCanvas", false);
+    }
+
+    function resetCamera() {
+      camera = { x: 0, y: 0, zoom: 1 };
+      drawMapCanvas("worldMapCanvas", false);
+    }
+
+    function setMapMode(mode) {
+      mapMode = mode;
+      document.querySelectorAll(".map-mode-btn").forEach(btn => {
+        btn.classList.remove("bg-blue-600", "text-white");
+        btn.classList.add("bg-slate-800/80", "text-slate-300");
+      });
+      const activeBtn = document.getElementById("mm-" + mode);
+      if (activeBtn) {
+        activeBtn.classList.remove("bg-slate-800/80", "text-slate-300");
+        activeBtn.classList.add("bg-blue-600", "text-white");
+      }
+      drawMapCanvas("worldMapCanvas", false);
+    }
+
+    /*************************************************************************
+     * SECTION 4: SLOW-BURN SIMULATION TICK ENGINE (DAY / MONTH / YEAR)
+     *************************************************************************/
+    let simTimer = null;
+    const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+    function setSimSpeed(spd) {
+      gameState.speed = spd;
+      [0, 1, 2].forEach(s => {
+        const btn = document.getElementById("btnSpeed" + s);
+        if (!btn) return;
+        if (s === spd) {
+          btn.className = s === 0
+            ? "px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold"
+            : "px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold";
+        } else {
+          btn.className = "px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px]";
+        }
+      });
+      if (simTimer) clearInterval(simTimer);
+      if (spd > 0) {
+        const interval = spd === 1 ? 1650 : 750; // Slow, deliberate pace so plot develops naturally
+        simTimer = setInterval(advanceOneDay, interval);
+      }
+    }
+
+    function formatDateStr(d) {
+      const m = MONTHS[d.month - 1];
+      const dayStr = String(d.day).padStart(2, "0");
+      return `${m} ${dayStr}, ${d.year}`;
+    }
+
+    function advanceOneDay() {
+      if (!gameState.started) return;
+
+      // Advance calendar
+      gameState.date.day++;
+      if (gameState.date.day > 30) {
+        gameState.date.day = 1;
+        gameState.date.month++;
+        if (gameState.date.month > 12) {
+          gameState.date.month = 1;
+          gameState.date.year++;
+        }
+        onMonthlyTick();
+      }
+
+      // Process each country slowly and realistically
+      gameState.countries.forEach(c => {
+        // 1. Slow Resource Production & Consumption
+        c.resources.oil = Math.max(0, +(c.resources.oil + (c.resProd.oil * 0.25) - (c.forces.armor * 0.02 + c.forces.aircraft * 0.03)).toFixed(2));
+        c.resources.food = Math.max(0, +(c.resources.food + (c.resProd.food * 0.3) - (c.pop * 0.012)).toFixed(2));
+        c.resources.rare = +(c.resources.rare + (c.resProd.rare * 0.2)).toFixed(2);
+        c.resources.iron = +(c.resources.iron + (c.resProd.iron * 0.25)).toFixed(2);
+
+        // 2. Daily Net Treasury Flow (Slow accumulation)
+        const dailyTax = (c.gdp * (c.taxRate / 100)) / 360;
+        const infraUpkeep = Object.entries(c.infra).reduce((acc, [k, lvl]) => {
+          const item = INFRA_TYPES.find(i => i.id === k);
+          return acc + (item ? item.upkeep * lvl * 0.03 : 0);
+        }, 0);
+        const salaryUpkeep = c.officials.reduce((acc, o) => acc + (o.salary * 0.03), 0);
+        const subsidyCost = (c.priceSubsidy / 100) * (c.gdp * 0.0008);
+        const milUpkeep = computeMilitaryPower(c) * 0.00018;
+        c.dailyNet = +(dailyTax - infraUpkeep - salaryUpkeep - subsidyCost - milUpkeep).toFixed(3);
+        c.treasury = +(c.treasury + c.dailyNet).toFixed(2);
+
+        // 3. Infrastructure Construction Queue
+        if (c.constructionQueue.length > 0) {
+          const job = c.constructionQueue[0];
+          job.daysLeft--;
+          if (job.daysLeft <= 0) {
+            c.infra[job.infraId] = (c.infra[job.infraId] || 0) + 1;
+            c.constructionQueue.shift();
+            if (job.infraId === "city") { c.pop = +(c.pop + 1.2).toFixed(1); c.gdp = +(c.gdp + 2.2).toFixed(1); }
+            if (job.infraId === "hospital") c.healthcare = Math.min(100, c.healthcare + 4);
+            if (job.infraId === "school") { c.social = Math.min(100, c.social + 3); c.techLevel = +(c.techLevel + 0.08).toFixed(2); }
+            if (job.infraId === "police") c.stability = Math.min(100, c.stability + 3);
+            if (c.id === gameState.playerCountryId) {
+              addLog(`Construction completed: ${job.name} is now operational!`, "good");
+              showToast(`Completed: ${job.name}`);
+            }
+          }
+        }
+
+        // 4. Scientific Research Progression
+        const labOutput = (0.35 + c.infra.lab * 0.22 + c.infra.school * 0.08) * (1 + c.techLevel * 0.05);
+        c.researchProgress += labOutput;
+        if (c.researchProgress >= 100) {
+          c.researchProgress = 0;
+          c.techLevel = +(c.techLevel + 0.15).toFixed(2);
+          if (c.id === gameState.playerCountryId) {
+            addLog(`Scientific Breakthrough! "${c.activeResearch}" completed. Tech Level reached ${c.techLevel}.`, "highlight");
+            showToast(`Breakthrough: ${c.activeResearch}!`);
+          }
+          const nextTopics = [
+            "Hypersonic Glide Guidance", "Autonomous Drone Swarm AI", "mRNA Broad-Spectrum Antiviral",
+            "Orbital Reconnaissance Constellation", "Fusion Micro-Reactor", "Quantum Encrypted Comms",
+            "Lunar Regolith Extraction", "Sub-Surface Sonar Cloaking", "Synthetic Hydrocarbon Synthesis"
+          ];
+          c.activeResearch = nextTopics[Math.floor(Math.random() * nextTopics.length)];
+        }
+
+        // 5. Stability, Shortages & Civil Unrest Engine
+        if (c.resources.food < 5 || c.resources.oil < 5) {
+          c.stability = Math.max(0, +(c.stability - 0.15).toFixed(2));
+        } else if (c.taxRate > 38) {
+          c.stability = Math.max(0, +(c.stability - 0.08).toFixed(2));
+        } else if (c.priceSubsidy >= 25 && c.stability < 85) {
+          c.stability = Math.min(100, +(c.stability + 0.04).toFixed(2));
+        }
+
+        // Unrest State Transitions
+        if (c.stability < 22 && c.unrestState !== "Civil War") {
+          c.unrestState = "Civil War";
+          c.rebelStrength = Math.floor(20 + Math.random() * 25);
+          addLog(`🚨 CIVIL WAR erupts in ${c.name}! Armed rebel factions seize provinces!`, "danger");
+        } else if (c.stability < 36 && c.unrestState === "Calm") {
+          c.unrestState = "Protests";
+          if (c.id === gameState.playerCountryId) addLog(`⚠️ Mass street protests break out in ${c.capital} over living conditions.`, "warn");
+        } else if (c.stability >= 50 && c.unrestState !== "Calm" && c.unrestState !== "Civil War") {
+          c.unrestState = "Calm";
+        }
+
+        // Active Civil War Skirmishes
+        if (c.unrestState === "Civil War") {
+          c.gdp = Math.max(5, +(c.gdp - 0.05).toFixed(2));
+          if (c.forces.infantry > 5 && Math.random() < 0.12) {
+            c.rebelStrength = Math.max(0, c.rebelStrength - 2);
+            if (c.rebelStrength === 0) {
+              c.unrestState = "Calm";
+              c.stability = 42;
+              addLog(`Government forces in ${c.name} have suppressed the rebellion and restored order.`, "good");
+            }
+          }
+        }
+
+        // 6. Pandemic Spread & Vaccine Research
+        if (c.infectedPct > 0 && !c.hasCure) {
+          const spread = Math.max(0.05, (0.35 - c.healthcare * 0.003));
+          c.infectedPct = Math.min(75, +(c.infectedPct + spread).toFixed(2));
+          c.gdp = Math.max(5, +(c.gdp - 0.03).toFixed(2));
+          c.vaccineProgress = Math.min(100, +(c.vaccineProgress + 0.35 + c.infra.hospital * 0.12).toFixed(2));
+          if (c.vaccineProgress >= 100) {
+            c.hasCure = true;
+            c.infectedPct = 0;
+            addLog(`🧬 ${c.name} has synthesized a pathogen vaccine and immunized its population!`, "good");
+          }
+        }
+      });
+
+      // 7. Process Active Wars
+      processWarsDaily();
+
+      // 8. Autonomous AI Statecraft (AI builds, designs gear, forms alliances, occasionally starts outbreaks/wars)
+      runAutonomousAIStep();
+
+      // Refresh UI
+      updateTopBar();
+      if (gameState.date.day % 2 === 0) {
+        renderActiveTab();
+        drawMapCanvas("worldMapCanvas", false);
+      }
+    }
+
+    function onMonthlyTick() {
+      // Chance for a novel pathogen outbreak somewhere in the world
+      if (gameState.pandemics.length < 2 && Math.random() < 0.22) {
+        const origin = gameState.countries[Math.floor(Math.random() * gameState.countries.length)];
+        if (origin.infectedPct === 0) {
+          const virusNames = ["Aurelian Hemorrhagic Fever", "Vespera Neuro-Flu", "Khemaran Respiratory Syndrome", "Pelagic Viral Strain X-9"];
+          const vName = virusNames[Math.floor(Math.random() * virusNames.length)];
+          origin.infectedPct = 2.5;
+          gameState.pandemics.push({ name: vName, originId: origin.id });
+          addLog(`☣️ OUTBREAK ALERT: "${vName}" detected in ${origin.name}!`, "danger");
+        }
+      }
+    }
+
+    function processWarsDaily() {
+      for (let i = gameState.wars.length - 1; i >= 0; i--) {
+        const w = gameState.wars[i];
+        const att = gameState.countries[w.attackerId];
+        const def = gameState.countries[w.defenderId];
+        if (!att || !def) continue;
+
+        const attPwr = computeMilitaryPower(att);
+        const defPwr = computeMilitaryPower(def);
+        const ratio = (attPwr + 10) / (defPwr + 10);
+
+        if (Math.random() < 0.45) {
+          if (ratio >= 1.0) {
+            def.forces.infantry = Math.max(0, def.forces.infantry - 1);
+            w.warScore += 3;
+          } else {
+            att.forces.infantry = Math.max(0, att.forces.infantry - 1);
+            w.warScore -= 3;
+          }
+        }
+
+        if (w.warScore >= 100 || def.forces.infantry <= 1) {
+          addLog(`⚔️ VICTORY: ${att.name} has defeated ${def.name} and extracted war reparations!`, "highlight");
+          att.treasury = +(att.treasury + def.treasury * 0.35).toFixed(1);
+          def.treasury = +(def.treasury * 0.65).toFixed(1);
+          def.stability = Math.max(15, def.stability - 15);
+          gameState.wars.splice(i, 1);
+        } else if (w.warScore <= -100 || att.forces.infantry <= 1) {
+          addLog(`🛡️ ${def.name} has repelled the invasion by ${att.name}!`, "good");
+          gameState.wars.splice(i, 1);
+        }
+      }
+    }
+
+    function runAutonomousAIStep() {
+      // Pick 2 AI nations per day to make realistic strategic decisions
+      for (let k = 0; k < 2; k++) {
+        const ai = gameState.countries[Math.floor(Math.random() * gameState.countries.length)];
+        if (ai.id === gameState.playerCountryId) continue;
+
+        // AI builds infrastructure if wealthy
+        if (ai.treasury > 25 && ai.constructionQueue.length === 0 && Math.random() < 0.25) {
+          const pick = INFRA_TYPES[Math.floor(Math.random() * INFRA_TYPES.length)];
+          ai.treasury = +(ai.treasury - pick.cost).toFixed(1);
+          ai.constructionQueue.push({ infraId: pick.id, name: pick.name, daysLeft: pick.days });
+        }
+
+        // AI designs custom military hardware periodically
+        if (ai.treasury > 30 && Math.random() < 0.03) {
+          const cats = ["Ground", "Aircraft", "Naval"];
+          const newGear = createStarterDesign(ai, cats[Math.floor(Math.random() * cats.length)], Math.random);
+          ai.customDesigns.push(newGear);
+          ai.forces.armor += 2;
+          ai.forces.aircraft += 2;
+        }
+
+        // AI spreads pandemic to neighbors if infected
+        if (ai.infectedPct > 12 && Math.random() < 0.08) {
+          const nId = ai.neighbors[Math.floor(Math.random() * ai.neighbors.length)];
+          const neighbor = gameState.countries[nId];
+          if (neighbor && neighbor.infectedPct === 0 && !neighbor.hasCure) {
+            neighbor.infectedPct = 1.5;
+            addLog(`☣️ Pathogen spreads across border from ${ai.name} into ${neighbor.name}.`, "warn");
+          }
+        }
+      }
+    }
+
+    /*************************************************************************
+     * SECTION 5: TOP BAR, LOGS, TOASTS & INSPECTED NATION CARD
+     *************************************************************************/
+    function updateTopBar() {
+      const p = getPlayerCountry();
+      if (!p) return;
+
+      const flag = document.getElementById("topFlag");
+      flag.style.background = p.color;
+      flag.textContent = p.code;
+
+      document.getElementById("topCountryName").textContent = p.name;
+      document.getElementById("topGovBadge").textContent = p.gov;
+      document.getElementById("topCapitalPop").textContent = `Cap: ${p.capital} • Pop: ${p.pop}M • GDP: $${p.gdp}B`;
+
+      document.getElementById("kpiTreasury").textContent = `$${p.treasury.toFixed(1)}B`;
+      const net = p.dailyNet || 0;
+      const netEl = document.getElementById("kpiNetIncome");
+      netEl.textContent = `(${net >= 0 ? '+' : ''}${net.toFixed(2)}/d)`;
+      netEl.className = `text-[10px] ml-1 ${net >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+      document.getElementById("kpiStability").textContent = `${Math.round(p.stability)}%`;
+      document.getElementById("kpiMilitary").textContent = computeMilitaryPower(p);
+      document.getElementById("kpiHealth").textContent = `${Math.round(p.healthcare)}%`;
+      document.getElementById("kpiDiplo").textContent = Math.round(p.diplomacy);
+
+      document.getElementById("kpiOil").textContent = Math.round(p.resources.oil);
+      document.getElementById("kpiFood").textContent = Math.round(p.resources.food);
+      document.getElementById("kpiRare").textContent = Math.round(p.resources.rare);
+      document.getElementById("kpiIron").textContent = Math.round(p.resources.iron);
+
+      document.getElementById("simDateDisplay").textContent = formatDateStr(gameState.date);
+      document.getElementById("activeWarsCounter").textContent = `${gameState.wars.length} Active War${gameState.wars.length === 1 ? '' : 's'}`;
+    }
+
+    function addLog(text, type = "info") {
+      const dateStr = formatDateStr(gameState.date);
+      gameState.globalLog.unshift({ date: dateStr, text, type });
+      if (gameState.globalLog.length > 60) gameState.globalLog.pop();
+
+      const feed = document.getElementById("eventLogFeed");
+      if (!feed) return;
+      const colorMap = {
+        info: "text-slate-300",
+        good: "text-emerald-400",
+        warn: "text-amber-300",
+        danger: "text-red-400 font-semibold",
+        highlight: "text-sky-300 font-semibold"
+      };
+      feed.innerHTML = gameState.globalLog.map(item => `
+        <div class="${colorMap[item.type] || 'text-slate-300'}">
+          <span class="text-slate-500">[${item.date}]</span> ${item.text}
+        </div>
+      `).join("");
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = "glass-panel border-blue-500/60 px-3.5 py-2 rounded-xl text-xs font-medium text-white shadow-xl transition-opacity duration-300";
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 350);
+      }, 2800);
+    }
+
+    function renderInspectedCountryCard() {
+      const card = document.getElementById("selectedNationCard");
+      if (inspectedCountryId === null) {
+        card.classList.add("hidden");
+        return;
+      }
+      const c = gameState.countries[inspectedCountryId];
+      const p = getPlayerCountry();
+      if (!c || !p) return;
+
+      if (c.id === p.id) {
+        card.classList.add("hidden");
+        return;
+      }
+
+      card.classList.remove("hidden");
+      const rel = p.relations[c.id] || 0;
+      const isAtWar = gameState.wars.some(w => (w.attackerId === p.id && w.defenderId === c.id) || (w.attackerId === c.id && w.defenderId === p.id));
+      const sameAlliance = p.allianceId && p.allianceId === c.allianceId;
+
+      card.innerHTML = `
+        <div class="flex items-start justify-between border-b border-slate-800 pb-2">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm inline-block" style="background:${c.color}"></span>
+              <span class="font-bold text-sm text-white">${c.name}</span>
+              <span class="text-[10px] font-mono text-slate-400">(${c.continent})</span>
+            </div>
+            <div class="text-[11px] text-slate-400">${c.gov} • Leader: ${c.leader}</div>
+          </div>
+          <button onclick="inspectedCountryId=null;renderInspectedCountryCard()" class="text-slate-400 hover:text-white text-xs px-1.5">✕</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 my-2.5 font-mono text-[11px]">
+          <div class="bg-slate-950 p-1.5 rounded border border-slate-800">
+            <div class="text-[9px] text-slate-400">RELATIONS</div>
+            <div class="${rel >= 20 ? 'text-emerald-400' : rel <= -20 ? 'text-red-400' : 'text-amber-300'} font-bold">${rel > 0 ? '+' : ''}${rel}</div>
+          </div>
+          <div class="bg-slate-950 p-1.5 rounded border border-slate-800">
+            <div class="text-[9px] text-slate-400">MILITARY</div>
+            <div class="text-amber-400 font-bold">${computeMilitaryPower(c)}</div>
+          </div>
+          <div class="bg-slate-950 p-1.5 rounded border border-slate-800">
+            <div class="text-[9px] text-slate-400">STABILITY</div>
+            <div class="text-sky-400 font-bold">${Math.round(c.stability)}%</div>
+          </div>
+        </div>
+
+        <div class="text-[11px] text-slate-300 mb-2.5">
+          <div>Custom Arsenal: <span class="text-blue-300 font-mono">${c.customDesigns[0]?.name || 'Standard'}</span></div>
+          <div>Status: ${isAtWar ? '<span class="text-red-400 font-bold">AT WAR</span>' : sameAlliance ? '<span class="text-emerald-400 font-bold">ALLIED MEMBER</span>' : '<span class="text-slate-400">Sovereign Neutral</span>'}</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button onclick="openSummitModal(${c.id})" class="py-1.5 px-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium">
+            🎙️ Leader Summit
+          </button>
+          <button onclick="switchTab('economy');setTradePartner(${c.id})" class="py-1.5 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-medium">
+            🤝 Trade Deal
+          </button>
+          <button onclick="requestBasingRights(${c.id})" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">
+            🛫 Basing Rights
+          </button>
+          ${!isAtWar ? `
+            <button onclick="openSummitModal(${c.id}, true)" class="py-1.5 px-2 rounded-lg bg-red-900/80 hover:bg-red-700 border border-red-700 text-red-100 font-medium">
+              ⚔️ War Crisis
+            </button>
+          ` : `
+            <button onclick="proposeCeasefire(${c.id})" class="py-1.5 px-2 rounded-lg bg-amber-700 hover:bg-amber-600 text-white font-medium">
+              🏳️ Ceasefire
+            </button>
+          `}
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * SECTION 6: COMMAND DRAWER TABS (STATE, ECONOMY, CABINET, ARSENAL, WAR, DIPLO, R&D)
+     *************************************************************************/
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.remove("tab-active");
+        b.classList.add("text-slate-300", "hover:bg-slate-900");
+      });
+      const activeBtn = document.getElementById("nav-" + tab);
+      if (activeBtn) {
+        activeBtn.classList.add("tab-active");
+        activeBtn.classList.remove("text-slate-300", "hover:bg-slate-900");
+      }
+      renderActiveTab();
+    }
+
+    function renderActiveTab() {
+      const p = getPlayerCountry();
+      if (!p) return;
+      const container = document.getElementById("drawerContent");
+
+      if (activeTab === "overview") renderOverviewTab(p, container);
+      else if (activeTab === "economy") renderEconomyTab(p, container);
+      else if (activeTab === "cabinet") renderCabinetTab(p, container);
+      else if (activeTab === "arsenal") renderArsenalTab(p, container);
+      else if (activeTab === "warfare") renderWarfareTab(p, container);
+      else if (activeTab === "diplomacy") renderDiplomacyTab(p, container);
+      else if (activeTab === "research") renderResearchTab(p, container);
+    }
+
+    // --- TAB 1: STATECRAFT, GOVERNMENT, TAXES, JUSTICE & CIVIL UNREST ---
+    function renderOverviewTab(p, el) {
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-blue-400">Statecraft, Constitution & Domestic Policy</h2>
+            <p class="text-xs text-slate-400">Shape your regime type, fiscal policy, criminal justice laws, and internal security.</p>
+          </div>
+
+          <!-- Government Regime Reform -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2">
+            <label class="text-xs font-semibold text-slate-200 block">Constitutional Government System</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${GOV_TYPES.map(g => `
+                <button onclick="changeGovernment('${g}')" class="py
