@@ -34,4 +34,4 @@ The map is a stylised fictional political map with procedural country boundaries
 
 ## Additional project: FRONTLINE
 
-A separate first-person training game is available in [`frontline-training/`](./frontline-training/). It features a 3D arena, WASD movement, mouse-look, a fictional non-lethal pulse emitter, training drones, capture objectives, a minimap and local progression records. Open [FRONTLINE](./frontline-training/index.html) to view its game page and [its instructions](./frontline-training/README.md) for controls.
+A separate combined-platform simulation is available in [`frontline-training/`](./frontline-training/). It features fixed-wing aircraft, helicopters, naval vessels, a submarine, ground vehicles, five theatres, mission selection, friendly support AI, vehicle handling, customisation and a local campaign record. Open [FRONTLINE](./frontline-training/index.html) and read [its instructions](./frontline-training/README.md).
