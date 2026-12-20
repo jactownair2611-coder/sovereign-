@@ -31,3 +31,7 @@ Open `index.html` in a modern desktop browser. The game has no build step and do
 ## Design notes
 
 The map is a stylised fictional political map with procedural country boundaries. Military equipment and conflict are represented through abstract strategy-game statistics rather than real-world construction or tactical instructions. The simulation is designed as an expandable foundation; not every planned system is fully implemented yet.
+
+## Additional project: FRONTLINE
+
+A separate first-person training game is available in [`frontline-training/`](./frontline-training/). It features a 3D arena, WASD movement, mouse-look, a fictional non-lethal pulse emitter, training drones, capture objectives, a minimap and local progression records. Open [FRONTLINE](./frontline-training/index.html) to view its game page and [its instructions](./frontline-training/README.md) for controls.
