@@ -297,14 +297,6 @@ function init(){if(!window.THREE){$("task").textContent="Three.js did not load. 
 }
 init();
 })();
-</script>ISE COMPLETE · +500")}stats.disabled+=disabled;stats.best=Math.max(stats.best,score);localStorage.setItem("frontline_best",String(stats.best));localStorage.setItem("frontline_wins",String(stats.wins));localStorage.setItem("frontline_disabled",String(stats.disabled));$("resultTitle").textContent=win?"MISSION COMPLETE":"EXERCISE ENDED";$("resultText").textContent=win?"All three signal beacons are secure. The training exercise is complete.":"Time expired before all beacons were secured. Review your exercise and try again.";let count=beacons.filter(b=>b.owner==="player").length;$("resultBeacons").textContent=count+" / 3";$("resultDrones").textContent=String(disabled);$("resultShield").textContent=Math.round(shield)+"%";$("result").classList.remove("hidden");updateHUD()}
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock?clock.getDelta():0,.04);if(running&&!paused&&!matchEnded){elapsed+=dt;timeLeft-=dt;updatePlayer(dt);updateBots(dt);updateBeacons(dt);updateEffects(dt);if(damageFlash>0){damageFlash-=dt;$("damage").style.borderWidth=(Math.max(0,damageFlash)/.3*10)+"px"}updateHUD();updateRadar();if(timeLeft<=0)endMatch(false)}else{if(clock)updateEffects(dt)}if(renderer&&scene&&camera)renderer.render(scene,camera)}
-function resumeFromPause(){paused=false;$("pauseTag").style.display="none";canvas.requestPointerLock?.()}
-$("pauseTag").addEventListener("click",resumeFromPause);
-document.addEventListener("pointerlockerror",()=>notify("Pointer lock unavailable. Click inside the game to look around."));
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&running&&!paused)pauseGame(true)});
-init();
-})();
 </script>
 </body>
 </html>
