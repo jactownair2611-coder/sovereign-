@@ -242,7 +242,7 @@ function buildWorld(){
  if(mission==="carrier"&&profile.domain==="air"){startX=0;startZ=-35;y=5}
  if(profile.domain==="naval"||profile.domain==="sub")startZ=0;
  playerModel=makePlatform(selected,worldRoot);playerModel.position.set(startX,y,startZ);playerModel.rotation.order="YXZ";
- flight={speed:profile.domain==="air"?profile.cruise:profile.domain==="heli"?20:profile.domain==="naval"?5:profile.domain==="sub"?4:0,throttle:profile.domain==="air"?.42:.18,heading:mission==="carrier"?0:Math.PI, pitch:0,roll:0,vs:0,collective:.55,condition:100,fuel:100,engine:1,gear:true,stall:false,trim:0,flaps:0,electrical:true,hydraulic:true,fuelPump:true,engineRunning:true,rotorRpm:1,rotorGovernor:true,lights:true,antiIce:false,parkingBrake:false};
+ flight={speed:profile.domain==="air"?profile.cruise:profile.domain==="heli"?20:profile.domain==="naval"?5:profile.domain==="sub"?4:0,throttle:profile.domain==="air"?.42:.18,heading:mission==="carrier"?0:Math.PI, pitch:0,roll:0,vs:0,collective:.47,condition:100,fuel:100,engine:1,gear:true,stall:false,trim:0,flaps:0,electrical:true,hydraulic:true,fuelPump:true,engineRunning:true,rotorRpm:1,rotorGovernor:true,lights:true,antiIce:false,parkingBrake:false};
  yaw=0;pitch=0;buildCockpit();addSupport();buildObjectives();spawnDrones();
 }
 function buildObjectives(){let coords=mission==="carrier"?[[-52,-12],[0,50],[53,-12]]:profile.domain==="ground"?[[-52,-30],[55,-36],[20,85]]:profile.domain==="naval"||profile.domain==="sub"?[[-80,-30],[65,-25],[5,110]]:theatre==="islands"?[[-80,-30],[70,-60],[0,115]]:[[-70,-60],[75,-20],[15,115]];
@@ -520,9 +520,7 @@ function updateFlight(dt){
   let targetHeading=avionics.targetHeading;
   if(avionics.nav&&objectives.length){let o=objectives.find(x=>!x.done)||objectives[0];targetHeading=(Math.atan2(-(o.pos.x-playerModel.position.x),-(o.pos.z-playerModel.position.z))*180/Math.PI+360)%360;avionics.targetHeading=targetHeading}
   let headingError=((targetHeading-heading+540)%360)-180;
-  if(avionics.ap||avionics.hdg||avionics.nav)ri=clamp(-headingError*.012,-.55,.55);
-  flight.roll=clamp(flight.roll+ri*dt*profile.turn*1.2,-.95,.95);
-  if(!ri)flight.roll*=Math.pow(.988,dt*60);
+  if(avionics.ap||avionics.hdg||avionics.nav){let rollTarget=clamp(-headingError*.016,-.62,.62);flight.roll=THREE.MathUtils.damp(flight.roll,rollTarget,1.25,dt)}else{flight.roll=clamp(flight.roll+ri*dt*profile.turn*1.2,-.95,.95);if(!ri)flight.roll*=Math.pow(.988,dt*60)}
   if(avionics.ap||avionics.alt){
    let altError=avionics.targetAltitude-playerModel.position.y;
    let desiredPitch=clamp(altError*.0038-(flight.vs||0)*.035,-.24,.24);
@@ -546,7 +544,7 @@ function updateFlight(dt){
  }else if(heli){
   let collective=(keys.KeyR?1:0)-(keys.KeyF?1:0);
   flight.collective=clamp(flight.collective+collective*dt*.34,0,1);
-  if(avionics.ap&&avionics.alt){let err=avionics.targetAltitude-playerModel.position.y;flight.collective=clamp(flight.collective+clamp(err*.0007-flight.vs*.002,-.025,.025),0,1)}
+  if(avionics.alt){let err=avionics.targetAltitude-playerModel.position.y;flight.collective=clamp(flight.collective+clamp(err*.0007-flight.vs*.002,-.025,.025),0,1)}
   flight.pitch=clamp(flight.pitch+pi*dt*.29+flight.trim*dt*.12,-.55,.55);
   flight.roll=clamp(flight.roll+ri*dt*.38,-.62,.62);
   if(!pi)flight.pitch*=Math.pow(.991,dt*60);if(!ri)flight.roll*=Math.pow(.991,dt*60);
