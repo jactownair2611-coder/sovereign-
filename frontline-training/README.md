@@ -16,19 +16,19 @@ The hangar currently contains **43 fictional platform variants**:
 - **Subsea:** deep-ocean submarine.
 - **Ground:** tracked support vehicle, armoured carrier, reconnaissance vehicle, infantry mobility vehicle, engineering carrier, logistics truck, bridge engineer, mobile sensor, recovery vehicle, medical vehicle, scout utility vehicle, air-safety support vehicle and command post.
 
-Vehicle meshes are generated from custom tapered body sections, swept wing surfaces, canopies, engines, landing gear, helicopter rotor assemblies, shaped ship hulls, bridge structures, track or wheel assemblies and other fittings. This is an evolving procedural-model system, not a set of professionally authored DCS-quality asset packs.
+Vehicle meshes now include additional generated subassemblies: framed cockpit glazing, cabin windows and door seams, engine inlet fans and hubs, landing-gear hubs and brake details, control-surface fairings, helicopter cabin glazing and rotor-head fittings, ship portholes/boats/masts/deck lights, submarine hydroplanes and ground-vehicle hatches, grilles, mirrors, wheel hubs and track pads. These are hand-authored procedural geometry additions, not imported artist-built or scanned DCS-quality asset packs.
 
 ## Cockpits and vehicle systems
 
-The first cockpit systems pass adds an interior dashboard, animated digital flight/system displays, heading, simulated airspeed, altitude, vertical-speed, throttle, fuel, engine condition, gear and high-lift-surface status. Cockpit/chase camera views are available.
+The cockpit console now has 28 clickable controls and display selectors across PFD, navigation, engine, systems, fuel and checklist pages. Controls include autopilot, heading and altitude/speed/depth hold, NAV tracking, heading/altitude selectors, gear/anchor/ballast, flaps/stabilizer/traction modes, engine start/shutdown, battery, hydraulic and fuel pumps, anti-ice, lights, rotor governor, parking brake, trim, communications and system checks. Buttons change simulation state and update the instrument displays; they are not decorative.
 
-The simplified handling models differ by platform domain:
+The refreshed simplified handling models differ by platform domain:
 
-- **Aircraft:** throttle, speed response, lift, drag, pitch, roll, yaw, vertical speed, fuel use and a simplified low-speed/stall warning.
-- **Helicopters:** collective lift, cyclic attitude, rotor animation and altitude limits.
-- **Ships:** acceleration inertia, rudder/heading response and wave motion.
-- **Submarine:** three-dimensional depth changes and course control.
-- **Ground vehicles:** steering, acceleration and terrain-following movement.
+- **Aircraft:** throttle/engine response, speed-energy relationship, lift/drag, angle-of-attack approximation, coordinated pitch/roll/yaw, trim, gear/flap drag, fuel use and low-speed/stall indication.
+- **Helicopters:** collective, cyclic attitude, rotor RPM/governor, rotor inertia approximation, translational-lift and ground-effect approximations, and altitude hold.
+- **Ships:** acceleration inertia, heading hold/NAV steering, anchor control and wave motion.
+- **Submarine:** depth control, depth hold, ballast state and course navigation.
+- **Ground vehicles:** steering, throttle, speed hold, parking brake, traction mode and terrain-following movement.
 
 These are original game-simulation models, not certified flight dynamics, real aircraft procedures or full naval hydrodynamics.
 
@@ -50,7 +50,7 @@ Carrier missions can generate a moving-looking flight-deck environment with deck
 
 ## Friendly AI and progression
 
-Friendly aircraft/rotary escorts, naval support vessels, ground support vehicles and crew use formation-following behaviours. Survey drones patrol around mission sectors. Mission completion saves local campaign experience, completed mission count, rank and best score in browser storage.
+Friendly aircraft, rotary-wing craft, ships, ground vehicles and crew now receive mission-dependent roles. Depending on the selected exercise, units transit to assigned sectors, orbit or hold on station, form lead/trail escort positions, support rescue scenarios, patrol separate survey sectors, and emit status/report messages. Their behaviour is still lightweight browser-game AI, not a full multi-agent planning or DCS-grade simulation system. Survey drones continue to patrol training sectors. Mission completion saves local campaign experience, completed mission count, rank and best score in browser storage.
 
 ## Customisation
 
@@ -67,8 +67,8 @@ This is a fictional, non-graphic game. There are no functional missiles, rockets
 - **Q / E:** Yaw or rudder.
 - **Shift / Ctrl:** Throttle.
 - **R / F:** Helicopter collective or submarine depth.
-- **G:** Landing gear.
-- **B:** High-lift surfaces.
+- **G / B:** Landing gear or surface brake / high-lift or auxiliary mode.
+- **Cockpit buttons:** Use the clickable avionics panel for autopilot, heading/NAV, altitude/depth/speed holds, engine, electrical, hydraulic, fuel, lights, trim and checklist functions.
 - **V:** Cockpit / external chase view.
 - **Left click:** Non-lethal sensor tag against training drones.
 - **Escape:** Pause / resume.
