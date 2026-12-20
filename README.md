@@ -34,4 +34,4 @@ The map is a stylised fictional political map with procedural country boundaries
 
 ## Additional project: FRONTLINE
 
-A separate combined-platform simulation is available in [`frontline-training/`](./frontline-training/). It features fixed-wing aircraft, helicopters, naval vessels, a submarine, ground vehicles, five theatres, mission selection, friendly support AI, vehicle handling, customisation and a local campaign record. Open [FRONTLINE](./frontline-training/index.html) and read [its instructions](./frontline-training/README.md).
+A separate combined-platform simulation is available in [`frontline-training/`](./frontline-training/). Its current hangar has 43 fictional aircraft, helicopters, drones, ships, submarines and ground vehicles, with five generated theatres, cockpit instrument displays, domain-specific handling, carrier-deck scenery, friendly support AI, support-equipment customisation and local campaign progression. Weapon systems are nonfunctional/omitted; the game uses a non-lethal training-tag system. Open [FRONTLINE](./frontline-training/index.html) and read [its instructions](./frontline-training/README.md).
