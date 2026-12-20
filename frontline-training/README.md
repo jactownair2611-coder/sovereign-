@@ -70,7 +70,9 @@ This is a fictional, non-graphic game. There are no functional missiles, rockets
 - **G / B:** Landing gear or surface brake / high-lift or auxiliary mode.
 - **Cockpit buttons:** Use the clickable avionics panel for autopilot, heading/NAV, altitude/depth/speed holds, engine, electrical, hydraulic, fuel, lights, trim and checklist functions.
 - **V:** Cockpit / external chase view.
-- **Left click:** Non-lethal sensor tag against training drones.
+- **Click the game view:** Enable mouse-look / pointer-lock.
+- **F2:** Release pointer-lock without pausing in cockpit view so you can use the clickable avionics panel.
+- **Left click while mouse-look is locked:** Non-lethal sensor tag against training drones.
 - **Escape:** Pause / resume.
 
 ## Technical notes
