@@ -80,7 +80,7 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id);
 const canvas=$("view");
-let renderer,scene,camera,clock,raycaster;
+let renderer,scene,camera,clock,raycaster,viewDevice;
 let running=false,paused=true,locked=false,elapsed=0,timeLeft=240,score=0,disabled=0,shield=100,beacons=[],bots=[],bolts=[],effects=[],obstacles=[],keys={},lastShot=0,hopVelocity=0,groundY=1.7,damageFlash=0,feed=[],toastTimer=null,playerPos;
 let yaw=0,pitch=0,matchEnded=false,missionSaved=false;
 let best=Number(localStorage.getItem("frontline_best")||0);
@@ -94,7 +94,7 @@ function init(){
  if(!window.THREE){$("task").textContent="Three-dimensional engine could not load. Check your internet connection and reload.";return}
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
  scene=new THREE.Scene();scene.background=new THREE.Color(0x829b9a);scene.fog=new THREE.Fog(0x829b9a,62,145);
- camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,220);camera.position.set(0,groundY,32);camera.rotation.order="YXZ";scene.add(camera);
+ camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,220);camera.position.set(0,groundY,32);camera.rotation.order="YXZ";scene.add(camera);buildViewDevice();
  clock=new THREE.Clock();raycaster=new THREE.Raycaster();
  buildArena();buildBeacons();spawnInitialBots();playerPos=camera.position;
  addEventListener("resize",resize);document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===canvas;if(!locked&&running&&!paused)pauseGame(true)});
@@ -104,7 +104,15 @@ function init(){
  document.addEventListener("keyup",e=>keys[e.code]=false);$("start").addEventListener("click",startGame);$("again").addEventListener("click",()=>{resetWorld();startGame()});$("backMenu").addEventListener("click",returnMenu);$("resetProgress").addEventListener("click",()=>{localStorage.removeItem("frontline_best");localStorage.removeItem("frontline_wins");localStorage.removeItem("frontline_disabled");stats={wins:0,best:0,disabled:0};notify("Training record reset.")});
  animate();
 }
-function buildArena(){
+function buildViewDevice(){
+ viewDevice=new THREE.Group();camera.add(viewDevice);viewDevice.position.set(.43,-.38,-.78);viewDevice.rotation.set(-.12,.16,.04);
+ let shell=new THREE.Mesh(new THREE.BoxGeometry(.28,.13,.4),mat(0x303d34,.5,.45));shell.position.set(0,0,0);viewDevice.add(shell);
+ let top=new THREE.Mesh(new THREE.BoxGeometry(.19,.035,.22),mat(0x657967,.5,.35));top.position.set(0,.078,-.02);viewDevice.add(top);
+ let ring=new THREE.Mesh(new THREE.TorusGeometry(.085,.018,8,20),new THREE.MeshBasicMaterial({color:0x93e4ec}));ring.position.set(0,.09,-.12);viewDevice.add(ring);
+ let lens=new THREE.Mesh(new THREE.CircleGeometry(.055,16),new THREE.MeshBasicMaterial({color:0x7bd5e7,transparent:true,opacity:.85}));lens.position.set(0,.09,-.101);viewDevice.add(lens);
+ let grip=new THREE.Mesh(new THREE.BoxGeometry(.14,.18,.16),mat(0x24332b,.9,0));grip.position.set(0,-.13,.08);grip.rotation.x=-.18;viewDevice.add(grip);
+ let side=new THREE.Mesh(new THREE.BoxGeometry(.035,.045,.2),mat(0x9aa68a,.55,.25));side.position.set(.15,.015,.02);viewDevice.add(side);
+}function buildArena(){
  scene.add(new THREE.HemisphereLight(0xd6e7d4,0x394333,1.25));
  let sun=new THREE.DirectionalLight(0xffefcf,1.5);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;scene.add(sun);
  let floor=new THREE.Mesh(new THREE.PlaneGeometry(ARENA*2,ARENA*2),mats.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
