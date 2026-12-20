@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b18">
+<title>FRONTLINE — Training Grounds</title>
+<style>
+:root{--bg:#101814;--panel:#111e19eF;--line:#3b4c3e;--green:#9dbd83;--lime:#c2e59a;--amber:#e3bd78;--red:#ed827d;--muted:#a8b5a5}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d0b;color:#edf1e9;font-family:Inter,system-ui,Segoe UI,sans-serif}
+#game{position:fixed;inset:0}canvas#view{width:100%;height:100%;display:block;outline:none}
+.panel{background:var(--panel);border:1px solid #50634c;border-radius:10px;box-shadow:0 8px 26px #0006;backdrop-filter:blur(8px)}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#brand{padding:9px 12px;min-width:180px}#brand b{font-size:12px;letter-spacing:.2em;color:#d7e9ca}#brand small{display:block;font-size:8px;letter-spacing:.17em;color:#a7b89c;margin-top:3px}
+#status{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.stat{padding:7px 10px;min-width:88px}.stat small{display:block;font-size:8px;color:#a8b5a5;letter-spacing:.11em}.stat strong{font:700 14px ui-monospace,monospace;display:block;margin-top:3px}
+#objective{position:absolute;left:12px;top:82px;width:245px;padding:11px 12px;pointer-events:none}#objective h3{margin:0 0 7px;font-size:9px;letter-spacing:.16em;color:#b9d99e}#objective p{margin:4px 0;font-size:10px;color:#dae3d4;line-height:1.4}#objective .muted{color:#a8b5a5}
+#beacons{display:flex;gap:5px;margin-top:8px}.beacon{flex:1;border:1px solid #465541;border-radius:5px;padding:5px;text-align:center;font:9px ui-monospace,monospace;color:#b8c6af}.beacon.owned{background:#345b3d;border-color:#89be86;color:#fff}
+#crosshair{position:absolute;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 1px 2px #000)}#crosshair:before,#crosshair:after{content:"";position:absolute;background:#dff4d1;border-radius:2px}#crosshair:before{width:2px;height:20px;left:11px;top:2px}#crosshair:after{height:2px;width:20px;top:11px;left:2px}#crosshair i{position:absolute;width:4px;height:4px;border:1px solid #dff4d1;border-radius:50%;left:9px;top:9px}
+#interact{position:absolute;left:50%;top:calc(50% + 32px);transform:translateX(-50%);font:10px ui-monospace,monospace;color:#f2e2b9;text-shadow:0 1px 3px #000;pointer-events:none}
+#bottom{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none}
+#playercard{padding:9px 12px;min-width:190px}#playercard .label{font-size:8px;color:#a8b5a5;letter-spacing:.12em}#shieldline{height:6px;border-radius:8px;background:#29392d;margin-top:6px;overflow:hidden}#shieldfill{height:100%;width:100%;background:linear-gradient(90deg,#65a9b5,#b4e4d4);transition:width .15s}
+#weapon{padding:9px 12px;text-align:right;min-width:160px}#weapon b{font-size:11px;letter-spacing:.12em;color:#e4ebd9}#weapon small{display:block;margin-top:4px;font-size:8px;color:#a8b5a5}
+#minimap{width:126px;height:126px;padding:5px}#radar{width:100%;height:100%;display:block}
+#feed{position:absolute;right:12px;top:82px;width:205px;max-height:100px;overflow:hidden;padding:8px 10px;font:9px/1.5 ui-monospace,monospace;color:#c8d5c1;pointer-events:none}.feedline{opacity:.95}
+#damage{position:absolute;inset:0;pointer-events:none;border:0 solid #e65f5f;transition:border-width .12s}
+#menu,#result{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(120deg,#08100dcc,#0b1710d9);backdrop-filter:blur(6px);z-index:5}
+#menu .box,#result .box{max-width:620px;width:100%;padding:25px 26px;background:#111e19f5;border:1px solid #53664c;border-radius:16px;box-shadow:0 22px 80px #000b}
+.kicker{font:9px ui-monospace,monospace;letter-spacing:.25em;color:#b3d394}.title{font-size:clamp(30px,6vw,51px);line-height:.98;letter-spacing:.04em;margin:10px 0 8px;color:#f0f4e9}.subtitle{color:#bac8b3;font-size:12px;line-height:1.6;max-width:510px}
+.divider{height:1px;background:#3a4b3a;margin:16px 0}.missions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.mission{background:#18261e;border:1px solid #43543e;border-radius:8px;padding:9px}.mission b{display:block;font-size:9px;color:#d4e6c9}.mission small{display:block;font-size:8px;color:#a7b89d;line-height:1.4;margin-top:4px}
+.controls{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:12px}.control{padding:7px 9px;background:#17251c;border:1px solid #3e513b;border-radius:7px;font-size:9px;color:#cbd7c5}.control b{color:#f0f4e9;margin-right:6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.btn{border:1px solid #657c58;background:#263c2b;color:#edf4e7;border-radius:8px;padding:11px 16px;font-size:10px;font-weight:800;letter-spacing:.09em;cursor:pointer}.btn:hover{background:#36553a}.btn.primary{background:#567d42;border-color:#91b978;color:#fff}.btn.secondary{background:#18251d}.hint{font-size:9px;color:#9cab98;margin-top:12px;line-height:1.5}
+#pauseTag{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:none;padding:10px 18px;font:10px ui-monospace,monospace;letter-spacing:.18em;color:#e5f0d9;pointer-events:none}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);padding:9px 15px;font:10px ui-monospace,monospace;color:#e4f1d9;display:none;pointer-events:none}
+.hidden{display:none!important}
+@media(max-width:680px){#top{flex-direction:column}#brand{padding:6px 9px}#status{justify-content:flex-start}.stat{min-width:68px;padding:5px 7px}.stat strong{font-size:11px}#objective{top:116px;width:200px;padding:8px}#feed{top:auto;bottom:152px;right:10px;width:155px;font-size:8px}#minimap{width:88px;height:88px}#weapon{display:none}#playercard{min-width:155px}.missions{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}#menu .box,#result .box{padding:18px}}
+</style>
+</head>
+<body>
+<div id="game">
+ <canvas id="view"></canvas>
+ <div id="top">
+  <div id="brand" class="panel"><b>FRONTLINE</b><small>TACTICAL SIMULATION DIVISION</small></div>
+  <div id="status">
+   <div class="stat panel"><small>MISSION TIME</small><strong id="time">04:00</strong></div>
+   <div class="stat panel"><small>TEAM SCORE</small><strong id="score">000</strong></div>
+   <div class="stat panel"><small>RANK</small><strong id="rank">RECRUIT</strong></div>
+  </div>
+ </div>
+ <div id="objective" class="panel"><h3>MISSION / GREENLINE</h3><p id="task">Secure the three signal beacons.</p><p class="muted" id="progress">Beacons held: 0 / 3</p><div id="beacons"><div class="beacon" id="beacon-A">A</div><div class="beacon" id="beacon-B">B</div><div class="beacon" id="beacon-C">C</div></div></div>
+ <div id="feed" class="panel"><div class="feedline">SIMULATION LINK ESTABLISHED</div><div class="feedline">TRAINING DRONES ACTIVE</div></div>
+ <div id="crosshair"><i></i></div><div id="interact"></div><div id="damage"></div>
+ <div id="bottom">
+  <div id="playercard" class="panel"><div class="label">OPERATOR / SHIELD INTEGRITY</div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:3px"><strong id="shield">100%</strong><span class="label" id="condition">STABLE</span></div><div id="shieldline"><div id="shieldfill"></div></div></div>
+  <canvas id="radar" class="panel" width="126" height="126"></canvas>
+  <div id="weapon" class="panel"><b>TRAINING PULSE EMITTER</b><small>NON-LETHAL SIMULATION DEVICE · INFINITE CHARGE</small></div>
+ </div>
+ <div id="pauseTag" class="panel">SIMULATION PAUSED</div><div id="toast" class="panel"></div>
+ <div id="menu"><div class="box">
+  <div class="kicker">TACTICAL SIMULATION DIVISION / TRAINING ENVIRONMENT 07</div>
+  <div class="title">FRONTLINE</div>
+  <div class="subtitle">A first-person, single-player training simulation. Enter a fictional exercise ground, secure the signal beacons and disable autonomous training drones. No real-world weapons or live combatants are depicted.</div>
+  <div class="divider"></div>
+  <div class="missions">
+   <div class="mission"><b>01 / SECURE</b><small>Capture all three signal beacons before the exercise ends.</small></div>
+   <div class="mission"><b>02 / IDENTIFY</b><small>Spot and disable hostile training drones using the pulse emitter.</small></div>
+   <div class="mission"><b>03 / EXTRACT</b><small>Complete the exercise with your shield integrity intact.</small></div>
+  </div>
+  <div class="controls">
+   <div class="control"><b>W A S D</b> Move</div><div class="control"><b>MOUSE</b> Look around</div>
+   <div class="control"><b>LEFT CLICK</b> Pulse emitter</div><div class="control"><b>SHIFT</b> Sprint</div>
+   <div class="control"><b>SPACE</b> Quick hop</div><div class="control"><b>ESC</b> Pause</div>
+  </div>
+  <div class="actions"><button class="btn primary" id="start">DEPLOY TO TRAINING GROUND</button><button class="btn secondary" id="resetProgress">RESET RECORD</button></div>
+  <div class="hint">Best experienced with a mouse and keyboard. Click Deploy, then click the game view if pointer lock is not granted automatically. Progress and best results are saved in this browser.</div>
+ </div></div>
+ <div id="result" class="hidden"><div class="box"><div class="kicker">EXERCISE REPORT</div><div class="title" id="resultTitle">MISSION COMPLETE</div><div class="subtitle" id="resultText">Exercise report.</div><div class="divider"></div><div class="missions"><div class="mission"><b>BEACONS</b><small id="resultBeacons">0 / 3</small></div><div class="mission"><b>DRONES DISABLED</b><small id="resultDrones">0</small></div><div class="mission"><b>FINAL SHIELD</b><small id="resultShield">100%</small></div></div><div class="actions"><button class="btn primary" id="again">RUN AGAIN</button><button class="btn secondary" id="backMenu">RETURN TO MENU</button></div></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$("view");
+let renderer,scene,camera,clock,raycaster;
+let running=false,paused=true,locked=false,elapsed=0,timeLeft=240,score=0,disabled=0,shield=100,beacons=[],bots=[],bolts=[],effects=[],obstacles=[],keys={},lastShot=0,hopVelocity=0,groundY=1.7,damageFlash=0,feed=[],toastTimer=null,playerPos;
+let yaw=0,pitch=0,matchEnded=false,missionSaved=false;
+let best=Number(localStorage.getItem("frontline_best")||0);
+let stats={wins:Number(localStorage.getItem("frontline_wins")||0),best:best,disabled:Number(localStorage.getItem("frontline_disabled")||0)};
+const ARENA=76,BEACON_POS=[new THREE.Vector3(-22,0,-18),new THREE.Vector3(22,0,-18),new THREE.Vector3(0,0,24)];
+const temp=new THREE.Vector3();
+function mat(color,rough=.8,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+const mats={ground:mat(0x526148),dark:mat(0x29362e),wall:mat(0x65705b),metal:mat(0x49594d,.55,.45),crate:mat(0x806d4d),green:mat(0x6b8f52),blue:mat(0x62b5c5,.45,.3),red:mat(0xd27b5d,.5,.25),glow: new THREE.MeshBasicMaterial({color:0x94dcff}),enemyGlow:new THREE.MeshBasicMaterial({color:0xf19a78})};
+function makeBox(x,y,z,sx,sy,sz,material,collide=true){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);if(collide)obstacles.push({x,z,hx:sx/2,hz:sz/2,top:sy});return m}
+function init(){
+ if(!window.THREE){$("task").textContent="Three-dimensional engine could not load. Check your internet connection and reload.";return}
+ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x829b9a);scene.fog=new THREE.Fog(0x829b9a,62,145);
+ camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,220);camera.position.set(0,groundY,32);camera.rotation.order="YXZ";scene.add(camera);
+ clock=new THREE.Clock();raycaster=new THREE.Raycaster();
+ buildArena();buildBeacons();spawnInitialBots();playerPos=camera.position;
+ addEventListener("resize",resize);document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===canvas;if(!locked&&running&&!paused)pauseGame(false)});
+ document.addEventListener("mousemove",e=>{if(!locked||paused)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.35,Math.min(1.35,pitch));camera.rotation.set(pitch,yaw,0)});
+ canvas.addEventListener("click",()=>{if(running&&!paused&&!locked)canvas.requestPointerLock();else if(running&&!paused&&locked)firePulse()});
+ document.addEventListener("keydown",e=>{keys[e.code]=true;if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();if(e.code==="Escape"&&running&&!paused)pauseGame(true);if(e.code==="Space"&&!paused&&running&&Math.abs(camera.position.y-groundY)<.12)hopVelocity=5.2});
+ document.addEventListener("keyup",e=>keys[e.code]=false);$("start").addEventListener("click",startGame);$("again").addEventListener("click",()=>{resetWorld();startGame()});$("backMenu").addEventListener("click",returnMenu);$("resetProgress").addEventListener("click",()=>{localStorage.removeItem("frontline_best");localStorage.removeItem("frontline_wins");localStorage.removeItem("frontline_disabled");stats={wins:0,best:0,disabled:0};notify("Training record reset.")});
+ animate();
+}
+function buildArena(){
+ scene.add(new THREE.HemisphereLight(0xd6e7d4,0x394333,1.25));
+ let sun=new THREE.DirectionalLight(0xffefcf,1.5);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;scene.add(sun);
+ let floor=new THREE.Mesh(new THREE.PlaneGeometry(ARENA*2,ARENA*2),mats.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ let grid=new THREE.GridHelper(ARENA*2,32,0x849276,0x71846b);grid.position.y=.012;grid.material.transparent=true;grid.material.opacity=.13;scene.add(grid);
+ // perimeter berms and defensive training walls
+ makeBox(0,2,-ARENA,ARENA*2,4,2,mats.dark);makeBox(0,2,ARENA,ARENA*2,4,2,mats.dark);makeBox(-ARENA,2,0,2,4,ARENA*2,mats.dark);makeBox(ARENA,2,0,2,4,ARENA*2,mats.dark);
+ // industrial training structures
+ const structures=[[-32,-26,12,7,10,0],[31,-29,13,8,10,0],[-33,30,11,8,12,0],[32,31,14,8,12,0],[0,-39,18,5,8,0],[0,43,18,5,8,0]];
+ structures.forEach(([x,z,sx,sy,sz])=>{makeBox(x,sy/2,z,sx,sy,sz,mats.wall);let roof=makeBox(x,sy+.15,z,sx+.6,.3,sz+.6,mats.dark,false);roof.material=mats.dark});
+ // door openings represented as low wall sections; scatter barriers/crates
+ const cover=[[-17,-4,7,2,3],[14,-3,7,2.2,3],[-13,15,5,2,2.5],[13,15,5,2,2.5],[-5,-24,6,2,2.5],[8,29,7,2,2.5],[-28,4,5,2,3],[28,5,5,2,3],[-7,5,3,3,2],[8,-11,3,3,2]];
+ cover.forEach(([x,z,sx,sy,sz],i)=>{makeBox(x,sy/2,z,sx,sy,sz,i%2?mats.crate:mats.metal)});
+ // ramps / platform plinths
+ [-1,1].forEach(side=>{let p=makeBox(side*20,.35,4,8,.7,9,mats.dark,false);p.rotation.y=side*.12;let flag=makeBox(side*20,1.1,4,1.2,.9,.15,mats.green,false)});
+ // perimeter bollards
+ for(let i=-3;i<=3;i++){makeBox(i*8,.65,-52,.6,1.3,.6,mats.crate,false);makeBox(i*8,.65,52,.6,1.3,.6,mats.crate,false)}
+ // small shrubs and trees
+ for(let i=0;i<45;i++){let x=(Math.random()-.5)*145,z=(Math.random()-.5)*145;if(Math.abs(x)<39&&Math.abs(z)<39)continue;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,1.8,5),mats.crate);trunk.position.set(x,.9,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.ConeGeometry(1.2,3.5,6),mat(0x475f42));crown.position.set(x,3,z);crown.castShadow=true;scene.add(crown)}
+ // navigation stripe markings
+ for(let i=-2;i<=2;i++){let line=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,32),mat(0xc0c1a0));line.position.set(i*2,.025,0);scene.add(line)}
+}
+function buildBeacons(){
+ beacons=BEACON_POS.map((p,i)=>{let group=new THREE.Group();group.position.copy(p);scene.add(group);
+ let ring=new THREE.Mesh(new THREE.TorusGeometry(3.1,.13,8,42),mat(0xb0b8a2,.45,.3));ring.rotation.x=Math.PI/2;ring.position.y=.08;group.add(ring);
+ let base=new THREE.Mesh(new THREE.CylinderGeometry(.65,.85,.55,8),mats.dark);base.position.y=.3;group.add(base);
+ let pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,3.2,8),mats.metal);pole.position.y=1.9;group.add(pole);
+ let orb=new THREE.Mesh(new THREE.SphereGeometry(.52,14,12),new THREE.MeshStandardMaterial({color:0x9aa69c,emissive:0x26312a,emissiveIntensity:.8}));orb.position.y=3.6;group.add(orb);
+ let beam=new THREE.Mesh(new THREE.CylinderGeometry(.2,1.2,7,16,1,true),new THREE.MeshBasicMaterial({color:0x8ba99c,transparent:true,opacity:.07,side:THREE.DoubleSide}));beam.position.y=3.4;group.add(beam);
+ return{group,orb,ring,beam,owner:"neutral",progress:0,name:["A","B","C"][i],position:p.clone()}})
+}
+function createDrone(pos){
+ let root=new THREE.Group();root.position.copy(pos);scene.add(root);let body=new THREE.Mesh(new THREE.SphereGeometry(.66,12,10),mat(0x68736d,.5,.45));body.scale.set(1.1,.85,.85);body.castShadow=true;root.add(body);
+ let eye=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),mats.enemyGlow);eye.position.set(0,.12,-.56);root.add(eye);
+ let ring=new THREE.Mesh(new THREE.TorusGeometry(.9,.1,7,20),mats.red);ring.rotation.x=Math.PI/2;root.add(ring);
+ for(let i=0;i<4;i++){let a=i*Math.PI/2,arm=new THREE.Mesh(new THREE.BoxGeometry(.95,.13,.18),mats.metal);arm.position.set(Math.cos(a)*.78,.02,Math.sin(a)*.78);arm.rotation.y=-a;root.add(arm);let tip=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),mats.enemyGlow);tip.position.set(Math.cos(a)*1.25,.02,Math.sin(a)*1.25);root.add(tip)}
+ let bar=new THREE.Group();let back=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.12),new THREE.MeshBasicMaterial({color:0x222d27,side:THREE.DoubleSide}));bar.add(back);let fill=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.07),new THREE.MeshBasicMaterial({color:0xe88b73,side:THREE.DoubleSide}));fill.position.z=.01;bar.add(fill);bar.position.y=1.2;bar.userData.fill=fill;root.add(bar);
+ let bot={root,hp:3,maxHp:3,bar,fire:1+Math.random()*2,phase:Math.random()*10,disabled:false,respawn:0,fill};root.userData.bot=bot;root.traverse(o=>{o.userData.bot=bot});bots.push(bot);return bot
+}
+function spawnInitialBots(){for(let i=0;i<7;i++){let a=Math.random()*Math.PI*2,r=14+Math.random()*24;createDrone(new THREE.Vector3(Math.cos(a)*r,.0,Math.sin(a)*r))}}
+function resetWorld(){bots.forEach(b=>scene.remove(b.root));bots=[];bolts.forEach(b=>scene.remove(b.mesh));bolts=[];effects.forEach(e=>scene.remove(e.mesh));effects=[];beacons.forEach(b=>scene.remove(b.group));buildBeacons();spawnInitialBots();elapsed=0;timeLeft=240;score=0;disabled=0;shield=100;matchEnded=false;missionSaved=false;camera.position.set(0,groundY,32);yaw=0;pitch=0;hopVelocity=0;feed=[];updateHUD()}
+function startGame(){if(!renderer)return;resetWorld();running=true;paused=false;$("menu").classList.add("hidden");$("result").classList.add("hidden");$("pauseTag").style.display="none";clock.getDelta();canvas.requestPointerLock?.();notify("Exercise GREENLINE is live. Secure the signal beacons.");}
+function pauseGame(show){paused=show;if(show){document.exitPointerLock?.();$("pauseTag").style.display="block";$("pauseTag").textContent="SIMULATION PAUSED · ESC TO RESUME"}else{$("pauseTag").style.display="none";canvas.requestPointerLock?.()}}
+function returnMenu(){running=false;paused=true;document.exitPointerLock?.();$("result").classList.add("hidden");$("menu").classList.remove("hidden");$("pauseTag").style.display="none"}
+function resize(){if(!renderer||!camera)return;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function addFeed(text){feed.unshift(text);feed=feed.slice(0,5);$("feed").innerHTML=feed.map(x=>'<div class="feedline">› '+x+'</div>').join("")}
+function notify(text){let t=$("toast");t.textContent=text;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2100)}
+function inArena(x,z,r=2){if(Math.abs(x)>ARENA-3||Math.abs(z)>ARENA-3)return false;for(let o of obstacles){if(Math.abs(x-o.x)<o.hx+r&&Math.abs(z-o.z)<o.hz+r)return false}return true}
+function updatePlayer(dt){
+ let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=new THREE.Vector3();
+ if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);
+ if(move.lengthSq()>0){move.normalize();let speed=(keys.ShiftLeft||keys.ShiftRight)?10.5:7.1;let nx=camera.position.x+move.x*speed*dt,nz=camera.position.z+move.z*speed*dt;if(inArena(nx,camera.position.z,.55))camera.position.x=nx;if(inArena(camera.position.x,nz,.55))camera.position.z=nz}
+ if(Math.abs(camera.position.y-groundY)<.001&&hopVelocity<0)hopVelocity=0;hopVelocity-=15*dt;camera.position.y+=hopVelocity*dt;if(camera.position.y<groundY){camera.position.y=groundY;hopVelocity=0}
+ camera.position.x=THREE.MathUtils.clamp(camera.position.x,-ARENA+4,ARENA-4);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-ARENA+4,ARENA-4);
+}
+function firePulse(){let now=performance.now();if(now-lastShot<330)return;lastShot=now;raycaster.setFromCamera(new THREE.Vector2(0,0),camera);let targets=[];bots.forEach(b=>{if(!b.disabled)b.root.traverse(o=>{if(o.isMesh)targets.push(o)})});let hits=raycaster.intersectObjects(targets,false);let end=raycaster.ray.origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(55));if(hits.length){let h=hits[0],bot=h.object.userData.bot;if(bot&&!bot.disabled){end.copy(h.point);bot.hp--;bot.fill.scale.x=Math.max(.02,bot.hp/bot.maxHp);bot.fill.position.x=-(1-bot.hp/bot.maxHp)*.62;if(bot.hp<=0)disableDrone(bot)}}makeTracer(camera.position.clone(),end);makeBurst(end,0x9bdcf2,.28); }
+function makeTracer(start,end){let geo=new THREE.BufferGeometry().setFromPoints([start.clone(),end.clone()]);let mesh=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xb4edff,transparent:true,opacity:.95}));scene.add(mesh);effects.push({mesh,life:.08,max:.08,kind:"line"})}
+function makeBurst(pos,color,size){let mesh=new THREE.Mesh(new THREE.SphereGeometry(size,8,7),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.85}));mesh.position.copy(pos);scene.add(mesh);effects.push({mesh,life:.22,max:.22,kind:"burst"})}
+function disableDrone(bot){bot.disabled=true;bot.root.visible=false;bot.respawn=7;disabled++;score+=100;addFeed("TRAINING DRONE DISABLED · +100");if(disabled%4===0)notify("Good work. Drone simulation record updated.");}
+function updateBots(dt){
+ bots.forEach(b=>{if(b.disabled){b.respawn-=dt;if(b.respawn<=0){let a=Math.random()*Math.PI*2,r=18+Math.random()*25;b.root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);b.hp=b.maxHp;b.fill.scale.x=1;b.fill.position.x=0;b.disabled=false;b.root.visible=true;b.fire=1+Math.random()*1.5}return}
+ b.phase+=dt*2;let toPlayer=new THREE.Vector3(camera.position.x-b.root.position.x,0,camera.position.z-b.root.position.z),dist=toPlayer.length();let dir=toPlayer.normalize();if(dist>9&&dist<38){let nx=b.root.position.x+dir.x*2.5*dt,nz=b.root.position.z+dir.z*2.5*dt;if(inArena(nx,b.root.position.z,1))b.root.position.x=nx;if(inArena(b.root.position.x,nz,1))b.root.position.z=nz}b.root.position.y=.7+Math.sin(b.phase)*.18;b.root.lookAt(camera.position.x,b.root.position.y,camera.position.z);b.fire-=dt;
+ if(dist<19&&b.fire<=0){b.fire=2.2+Math.random()*1.2;let chance=THREE.MathUtils.clamp((19-dist)/19*.42,.08,.32);if(Math.random()<chance){damagePlayer(5);let origin=b.root.position.clone();origin.y+=.2;let target=camera.position.clone();makeTracer(origin,target);addFeed("SIMULATION TAG RECEIVED · SHIELD -5")}}
+ });
+}
+function damagePlayer(amount){shield=Math.max(0,shield-amount);damageFlash=.3;if(shield<=0){shield=35;camera.position.set(0,groundY,32);score=Math.max(0,score-150);addFeed("REDEPLOYED AT START POINT · -150");notify("Shield depleted. Operator safely redeployed.");}}
+function updateBeacons(dt){
+ let held=0,near="";
+ beacons.forEach(b=>{let d=Math.hypot(camera.position.x-b.position.x,camera.position.z-b.position.z),contested=bots.some(bot=>!bot.disabled&&bot.root.position.distanceTo(b.position)<4.1);if(b.owner==="player")held++;else if(d<4.5&&!contested){b.progress=Math.min(1,b.progress+dt/7.5);near=b.name;if(b.progress>=1){b.owner="player";held++;score+=300;addFeed("SIGNAL BEACON "+b.name+" SECURED · +300");notify("Beacon "+b.name+" secured.")}}else if(b.owner!=="player"&&b.progress>0)b.progress=Math.max(0,b.progress-dt*.06);
+ let active=b.owner==="player";b.orb.material.color.set(active?0x86e3a1:0xb0a98a);b.orb.material.emissive.set(active?0x2f8a4b:0x30382d);b.ring.material.color.set(active?0x72cc8c:0xb0a98a);b.beam.material.color.set(active?0x6be59e:0x8ba99c);b.group.rotation.y+=dt*.16;
+ let el=$("beacon-"+b.name);el.classList.toggle("owned",active);el.textContent=b.name+(active?" ✓":Math.round(b.progress*100)>0?" "+Math.round(b.progress*100)+"%":"");
+ });
+ $("progress").textContent="Beacons held: "+held+" / 3 · Drones disabled: "+disabled;
+ $("interact").textContent=near?"SECURING BEACON "+near+" · "+Math.round(beacons.find(b=>b.name===near).progress*100)+"%":"";
+ if(held===3&&!matchEnded)endMatch(true);
+}
+function updateEffects(dt){for(let i=effects.length-1;i>=0;i--){let e=effects[i];e.life-=dt;if(e.kind==="burst"){let s=1+(1-e.life/e.max)*2;e.mesh.scale.setScalar(s);e.mesh.material.opacity=Math.max(0,e.life/e.max)}if(e.life<=0){scene.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();effects.splice(i,1)}}}
+function updateHUD(){let m=Math.max(0,Math.floor(timeLeft/60)),s=Math.max(0,Math.floor(timeLeft%60));$("time").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");$("score").textContent=String(score).padStart(3,"0");$("shield").textContent=Math.round(shield)+"%";$("shieldfill").style.width=shield+"%";$("condition").textContent=shield>65?"STABLE":shield>30?"CAUTION":"CRITICAL";$("condition").style.color=shield>65?"#c0e4a6":shield>30?"#eac37b":"#ed827d";let rank=score>=1800?"SPECIALIST":score>=900?"CORPORAL":score>=400?"PRIVATE FIRST":"RECRUIT";$("rank").textContent=rank}
+function updateRadar(){let c=$("radar"),ctx=c.getContext("2d"),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#0b1711";ctx.fillRect(0,0,w,h);ctx.strokeStyle="#526a51";ctx.lineWidth=1;for(let r=18;r<62;r+=18){ctx.beginPath();ctx.arc(w/2,h/2,r,0,Math.PI*2);ctx.stroke()}ctx.strokeStyle="#42573e";ctx.beginPath();ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();let scale=1.3;beacons.forEach(b=>{let x=w/2+(b.position.x-camera.position.x)*scale,y=h/2+(b.position.z-camera.position.z)*scale;ctx.fillStyle=b.owner==="player"?"#8fe2a3":"#d5bd7e";ctx.fillRect(x-3,y-3,6,6)});bots.forEach(b=>{if(b.disabled)return;let x=w/2+(b.root.position.x-camera.position.x)*scale,y=h/2+(b.root.position.z-camera.position.z)*scale;if(x>0&&x<w&&y>0&&y<h){ctx.fillStyle="#e78d77";ctx.beginPath();ctx.arc(x,y,2.7,0,Math.PI*2);ctx.fill()}});ctx.save();ctx.translate(w/2,h/2);ctx.rotate(-yaw);ctx.fillStyle="#e5f3d6";ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,5);ctx.lineTo(0,3);ctx.lineTo(5,5);ctx.closePath();ctx.fill();ctx.restore()}
+function endMatch(win){if(matchEnded)return;matchEnded=true;running=false;paused=true;document.exitPointerLock?.();if(win){score+=500;stats.wins++;addFeed("EXERCISE COMPLETE · +500")}stats.disabled+=disabled;stats.best=Math.max(stats.best,score);localStorage.setItem("frontline_best",String(stats.best));localStorage.setItem("frontline_wins",String(stats.wins));localStorage.setItem("frontline_disabled",String(stats.disabled));$("resultTitle").textContent=win?"MISSION COMPLETE":"EXERCISE ENDED";$("resultText").textContent=win?"All three signal beacons are secure. The training exercise is complete.":"Time expired before all beacons were secured. Review your exercise and try again.";let count=beacons.filter(b=>b.owner==="player").length;$("resultBeacons").textContent=count+" / 3";$("resultDrones").textContent=String(disabled);$("resultShield").textContent=Math.round(shield)+"%";$("result").classList.remove("hidden");updateHUD()}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock?clock.getDelta():0,.04);if(running&&!paused&&!matchEnded){elapsed+=dt;timeLeft-=dt;updatePlayer(dt);updateBots(dt);updateBeacons(dt);updateEffects(dt);if(damageFlash>0){damageFlash-=dt;$("damage").style.borderWidth=(Math.max(0,damageFlash)/.3*10)+"px"}updateHUD();updateRadar();if(timeLeft<=0)endMatch(false)}else{if(clock)updateEffects(dt)}if(renderer&&scene&&camera)renderer.render(scene,camera)}
+function resumeFromPause(){paused=false;$("pauseTag").style.display="none";canvas.requestPointerLock?.()}
+$("pauseTag").addEventListener("click",resumeFromPause);
+document.addEventListener("pointerlockerror",()=>notify("Pointer lock unavailable. Click inside the game to look around."));
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&running&&!paused)pauseGame(true)});
+init();
+})();
+</script>
+</body>
+</html>
