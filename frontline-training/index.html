@@ -253,7 +253,7 @@ function addFeed(msg){feed.unshift(msg);feed=feed.slice(0,6);$("feed").innerHTML
 function notify(msg){let el=$("toast");el.textContent=msg;el.style.display="block";clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.style.display="none",2400)}
 function chooseOptions(){selected=$("vehicleSelect").value;theatre=$("mapSelect").value;mission=$("missionSelect").value;store=$("equipmentSelect").value;livery=$("liverySelect").value;profile=VEHICLES[selected];let v=profile,m=MAPS[theatre],mi=MISSIONS[mission],st=STORES[store];$("vehicleBrief").innerHTML="<b>"+v.name+"</b> · "+v.domain.toUpperCase()+"<br>"+m.name+"<div class='spec'>"+mi[0]+"<br>"+mi[1]+"<br>"+st[0]+": "+st[1]+"<br>"+v.max+" SIM CLASS · CAMPAIGN RANK "+rankName()+"</div>"}
 function rankName(){return xp>=8000?"FLIGHT LEADER":xp>=4000?"SENIOR OPERATOR":xp>=1600?"SPECIALIST":xp>=500?"OPERATOR":"RECRUIT"}
-function startGame(){chooseOptions();profile=VEHICLES[selected];buildWorld();avionics.ap=false;avionics.hdg=false;avionics.alt=false;avionics.nav=false;avionics.battery=true;avionics.hydraulic=true;avionics.fuelPump=true;avionics.rotorGovernor=true;avionics.lights=true;avionics.antiIce=false;avionics.radio=true;avionics.page="PFD";avionics.targetHeading=((flight.heading*180/Math.PI)%360+360)%360;avionics.targetAltitude=Math.max(20,Math.round(playerModel.position.y/50)*50);elapsed=0;timeLeft=mission==="carrier"?720:mission==="recon"?780:600;score=0;disabled=0;matchEnded=false;feed=[];running=true;paused=false;$("menu").classList.add("hidden");$("result").classList.add("hidden");$("pauseTag").style.display="none";$("task").textContent=MISSIONS[mission][1];$("missionName").textContent=MISSIONS[mission][0];$("missionBrief").textContent=MAPS[theatre].name+" · "+STORES[store][0];$("worldName").textContent=profile.name;addFeed("MISSION LINK ESTABLISHED · "+MISSIONS[mission][0]);if(camera.userData.panel)camera.userData.panel.visible=mode==="cockpit";canvas.requestPointerLock?.();notify("Deployment ready. Mission "+MISSIONS[mission][0]);updateHUD()}
+function startGame(){chooseOptions();profile=VEHICLES[selected];buildWorld();avionics.ap=false;avionics.hdg=false;avionics.alt=false;avionics.nav=false;avionics.battery=true;avionics.hydraulic=true;avionics.fuelPump=true;avionics.rotorGovernor=true;avionics.lights=true;avionics.antiIce=false;avionics.radio=true;avionics.page="PFD";avionics.targetHeading=((flight.heading*180/Math.PI)%360+360)%360;avionics.targetAltitude=profile.domain==="sub"?Math.max(2,Math.abs(Math.round(playerModel.position.y/5)*5)):Math.max(20,Math.round(playerModel.position.y/50)*50);avionics.targetSpeed=flight.speed;elapsed=0;timeLeft=mission==="carrier"?720:mission==="recon"?780:600;score=0;disabled=0;matchEnded=false;feed=[];running=true;paused=false;$("menu").classList.add("hidden");$("result").classList.add("hidden");$("pauseTag").style.display="none";$("task").textContent=MISSIONS[mission][1];$("missionName").textContent=MISSIONS[mission][0];$("missionBrief").textContent=MAPS[theatre].name+" · "+STORES[store][0];$("worldName").textContent=profile.name;addFeed("MISSION LINK ESTABLISHED · "+MISSIONS[mission][0]);if(camera.userData.panel)camera.userData.panel.visible=mode==="cockpit";canvas.requestPointerLock?.();notify("Deployment ready. Mission "+MISSIONS[mission][0]);updateHUD()}
 function resetToMenu(){running=false;paused=true;document.exitPointerLock?.();$("result").classList.add("hidden");$("menu").classList.remove("hidden")}
 function pause(v){paused=v;if(v){document.exitPointerLock?.();$("pauseTag").style.display="block";$("pauseTag").textContent="SIMULATION PAUSED · ESC OR CLICK TO RESUME"}else{$("pauseTag").style.display="none";canvas.requestPointerLock?.()}if(document.getElementById("cockpitUI"))syncCockpitUI()}
 function updateFlight(dt){
@@ -448,14 +448,14 @@ function cockpitCommand(cmd){
  switch(cmd){
   case "AP":avionics.ap=!avionics.ap;if(avionics.ap){avionics.targetHeading=((flight.heading*180/Math.PI)%360+360)%360;avionics.targetAltitude=Math.round(playerModel.position.y/25)*25;avionics.hdg=true;avionics.alt=true}break;
   case "HDG":avionics.hdg=!avionics.hdg;avionics.targetHeading=((flight.heading*180/Math.PI)%360+360)%360;break;
-  case "ALT":avionics.alt=!avionics.alt;avionics.targetAltitude=Math.round(playerModel.position.y/25)*25;break;
+  case "ALT":avionics.alt=!avionics.alt;if(["air","heli","drone"].includes(profile.domain))avionics.targetAltitude=Math.round(playerModel.position.y/25)*25;else if(profile.domain==="sub")avionics.targetAltitude=Math.max(2,Math.abs(Math.round(playerModel.position.y/5)*5));else avionics.targetSpeed=flight.speed;break;
   case "NAV":avionics.nav=!avionics.nav;avionics.targetHeading=((flight.heading*180/Math.PI)%360+360)%360;if(avionics.nav)avionics.ap=true;break;
   case "HDG_DOWN":avionics.targetHeading=(avionics.targetHeading+355)%360;break;
   case "HDG_UP":avionics.targetHeading=(avionics.targetHeading+5)%360;break;
-  case "ALT_DOWN":avionics.targetAltitude=Math.max(2,avionics.targetAltitude-50);break;
-  case "ALT_UP":avionics.targetAltitude=Math.min(145,avionics.targetAltitude+50);break;
-  case "GEAR":toggleGear();break;
-  case "FLAPS":toggleFlaps();break;
+  case "ALT_DOWN":if(profile.domain==="sub")avionics.targetAltitude=Math.min(65,avionics.targetAltitude+5);else if(!["air","heli","drone"].includes(profile.domain))avionics.targetSpeed=Math.max(0,(avionics.targetSpeed||flight.speed)-1);else avionics.targetAltitude=Math.max(2,avionics.targetAltitude-50);break;
+  case "ALT_UP":if(profile.domain==="sub")avionics.targetAltitude=Math.max(2,avionics.targetAltitude-5);else if(!["air","heli","drone"].includes(profile.domain))avionics.targetSpeed=Math.min(profile.max,(avionics.targetSpeed||flight.speed)+1);else avionics.targetAltitude=Math.min(145,avionics.targetAltitude+50);break;
+  case "GEAR":if(["air","heli","drone"].includes(profile.domain))toggleGear();else if(profile.domain==="naval"){flight.anchor=!flight.anchor;addFeed("ANCHOR "+(flight.anchor?"LOWERED":"RAISED"))}else if(profile.domain==="sub"){avionics.alt=!avionics.alt;addFeed("DEPTH HOLD "+(avionics.alt?"ENGAGED":"OFF"))}else{flight.parkingBrake=!flight.parkingBrake;addFeed("PARKING BRAKE "+(flight.parkingBrake?"SET":"RELEASED"))}break;
+  case "FLAPS":if(["air","heli","drone"].includes(profile.domain))toggleFlaps();else if(profile.domain==="naval"||profile.domain==="sub"){flight.stabilizer=!flight.stabilizer;addFeed("MOTION STABILIZER "+(flight.stabilizer?"ON":"OFF"))}else{flight.tractionMode=!flight.tractionMode;addFeed("TRACTION MODE "+(flight.tractionMode?"ROUGH TERRAIN":"STANDARD"))}break;
   case "ENGINE":if(!flight.engineRunning&&!avionics.battery){addFeed("ENGINE START INHIBITED · BATTERY BUS OFF");break}flight.engineRunning=!flight.engineRunning;addFeed("ENGINE "+(flight.engineRunning?"START SEQUENCE":"SHUTDOWN"));break;
   case "BATTERY":avionics.battery=!avionics.battery;flight.battery=avionics.battery;addFeed("BATTERY BUS "+(avionics.battery?"ON":"OFF"));break;
   case "HYD":avionics.hydraulic=!avionics.hydraulic;flight.hydraulic=avionics.hydraulic;addFeed("HYDRAULIC PUMP "+(avionics.hydraulic?"PRESSURIZED":"OFF"));break;
@@ -474,8 +474,8 @@ function cockpitCommand(cmd){
 function syncCockpitUI(){
  let p=document.getElementById("cockpitUI");if(!p)return;
  let visible=running&&!paused&&mode==="cockpit";p.style.display=visible?"block":"none";
- let active={AP:avionics.ap,HDG:avionics.hdg,ALT:avionics.alt,NAV:avionics.nav,GEAR:gearDown,FLAPS:flapsDown,ENGINE:!!flight?.engineRunning,BATTERY:avionics.battery,HYD:avionics.hydraulic,FUEL:avionics.fuelPump,ICE:avionics.antiIce,LIGHTS:avionics.lights,ROTOR:avionics.rotorGovernor,PARK:!!flight?.parkingBrake,COMMS:avionics.radio};
- p.querySelectorAll("button[data-cmd]").forEach(b=>{let c=b.dataset.cmd,isPage=c.startsWith("PAGE_");b.classList.toggle("active",isPage?avionics.page===c.slice(5):!!active[c]);b.setAttribute("aria-pressed",String(isPage?avionics.page===c.slice(5):!!active[c]))});
+ let active={AP:avionics.ap,HDG:avionics.hdg,ALT:avionics.alt,NAV:avionics.nav,GEAR:profile?.domain==="air"||profile?.domain==="heli"||profile?.domain==="drone"?gearDown:profile?.domain==="naval"?!!flight?.anchor:profile?.domain==="sub"?avionics.alt:!!flight?.parkingBrake,FLAPS:profile?.domain==="air"||profile?.domain==="heli"||profile?.domain==="drone"?flapsDown:!!(flight?.stabilizer||flight?.tractionMode),ENGINE:!!flight?.engineRunning,BATTERY:avionics.battery,HYD:avionics.hydraulic,FUEL:avionics.fuelPump,ICE:avionics.antiIce,LIGHTS:avionics.lights,ROTOR:avionics.rotorGovernor,PARK:!!flight?.parkingBrake,COMMS:avionics.radio};
+ p.querySelectorAll("button[data-cmd]").forEach(b=>{let c=b.dataset.cmd,isPage=c.startsWith("PAGE_");b.classList.toggle("active",isPage?avionics.page===c.slice(5):!!active[c]);b.setAttribute("aria-pressed",String(isPage?avionics.page===c.slice(5):!!active[c]));let labels={GEAR:profile?.domain==="naval"?"ANCHOR":profile?.domain==="sub"?"DEPTH HOLD":profile?.domain==="ground"?"PARK BRAKE":"GEAR",FLAPS:profile?.domain==="naval"||profile?.domain==="sub"?"STABILIZER":profile?.domain==="ground"?"TRACTION":"FLAPS",ALT:profile?.domain==="sub"?"DEPTH HOLD":["air","heli","drone"].includes(profile?.domain)?"ALT HOLD":"SPEED HOLD",ALT_UP:profile?.domain==="sub"?"DEPTH −":["air","heli","drone"].includes(profile?.domain)?"ALT +":"SPEED +",ALT_DOWN:profile?.domain==="sub"?"DEPTH +":["air","heli","drone"].includes(profile?.domain)?"ALT −":"SPEED −"};if(labels[c])b.textContent=labels[c]});
  if(flight){let warnings=[];if(flight.stall)warnings.push("STALL");if(!flight.engineRunning)warnings.push("ENGINE OFF");if(!avionics.hydraulic)warnings.push("HYD LOW");if(flight.fuel<15)warnings.push("FUEL LOW");let a=document.getElementById("cpAlert");if(a){a.textContent=warnings.length?warnings.join(" · "):"ALL SYSTEMS NORMAL";a.classList.toggle("warning",warnings.length>0)}
   let sm=document.getElementById("cpSummary");if(sm)sm.textContent=(profile?.name||"PLATFORM")+" · "+(profile?.domain||"SYSTEM").toUpperCase()+" · "+(avionics.ap?"AUTOPILOT ENGAGED":"MANUAL FLIGHT");
  }
@@ -569,19 +569,23 @@ function updateFlight(dt){
   playerModel.position.y=clamp(playerModel.position.y+flight.vs*dt,Math.max(1.2,heightAt(playerModel.position.x,playerModel.position.z)+1.2),110);
   flight.fuel=Math.max(0,flight.fuel-dt*(.012+flight.collective*.016)*profile.mass*(flight.engineRunning?1:.08));
  }else if(sea){
-  let rudder=(keys.KeyA?1:0)-(keys.KeyD?1:0);
+  let rudder=(keys.KeyA?1:0)-(keys.KeyD?1:0),headingDeg=(flight.heading*180/Math.PI+360)%360;
+  if(avionics.nav&&objectives.length){let o=objectives.find(x=>!x.done)||objectives[0];avionics.targetHeading=(Math.atan2(-(o.pos.x-playerModel.position.x),-(o.pos.z-playerModel.position.z))*180/Math.PI+360)%360}
+  if(avionics.ap||avionics.hdg||avionics.nav){let err=((avionics.targetHeading-headingDeg+540)%360)-180;rudder=clamp(err*.018,-.8,.8)}
   flight.heading+=rudder*dt*profile.turn*(.22+flight.speed/Math.max(1,profile.max))*(1-Math.min(.45,flight.speed/profile.max*.25));
-  let target=flight.engineRunning?flight.throttle*profile.max*flight.engine:0;
+  let target=flight.engineRunning?flight.throttle*profile.max*flight.engine:0;if(avionics.alt&&d==="naval")target=avionics.targetSpeed||flight.speed;if(flight.anchor&&d==="naval")target=0;
   flight.speed=THREE.MathUtils.damp(flight.speed,target,.12,dt);
   playerModel.position.addScaledVector(vec(-Math.sin(flight.heading),0,-Math.cos(flight.heading)),flight.speed*.24*dt);
-  if(d==="sub"){let depth=(keys.KeyR?1:0)-(keys.KeyF?1:0);flight.vs=THREE.MathUtils.damp(flight.vs,depth*2.3,.4,dt);playerModel.position.y=clamp(playerModel.position.y+flight.vs*dt,-65,-2)}
+  if(d==="sub"){let depth=(keys.KeyR?1:0)-(keys.KeyF?1:0);if(avionics.alt)depth=clamp((-avionics.targetAltitude-playerModel.position.y)*.08,-1,1);flight.vs=THREE.MathUtils.damp(flight.vs,depth*2.3,.4,dt);playerModel.position.y=clamp(playerModel.position.y+flight.vs*dt,-65,-2)}
   else playerModel.position.y=1.8+Math.sin(elapsed*.7)*.18;
  }else{
   let steering=(keys.KeyA?1:0)-(keys.KeyD?1:0);
   flight.heading+=steering*dt*profile.turn*(.2+flight.speed*.006);
   let target=flight.engineRunning?flight.throttle*profile.max*flight.engine:0;
+  if(avionics.alt)target=avionics.targetSpeed||flight.speed;
   flight.speed=THREE.MathUtils.damp(flight.speed,target,.66,dt);
   if(flight.parkingBrake)flight.speed=THREE.MathUtils.damp(flight.speed,0,2.8,dt);
+  if(flight.tractionMode)flight.speed=Math.min(flight.speed,profile.max*.55);
   playerModel.position.addScaledVector(vec(-Math.sin(flight.heading),0,-Math.cos(flight.heading)),flight.speed*.2*dt);
   playerModel.position.y=heightAt(playerModel.position.x,playerModel.position.z)+.18;
   flight.pitch=THREE.MathUtils.damp(flight.pitch,pi*.035,.8,dt);flight.roll=THREE.MathUtils.damp(flight.roll,-steering*.08,.7,dt);
